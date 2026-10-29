@@ -1,4 +1,4 @@
-import { experiences, profile, type ExperienceEntry } from '../content/portfolio';
+import { experiences, profile, currentProjects, type ExperienceEntry } from '../content/portfolio';
 
 export type PortfolioAnswer = {
   text: string;
@@ -13,6 +13,13 @@ export function answerQuestion(question: string): PortfolioAnswer {
   const answer = (text: string, label: string, href: string): PortfolioAnswer => ({ text, kind: 'answer', sources: [{ label, href }] });
   const unknown = (): PortfolioAnswer => ({ text: 'I don’t have that detail yet. I can help with the research, experience, and contact information Shahmeer has shared.', kind: 'unknown', sources: [] });
   if (/\b(salary|age|born|favourite|favorite|funding|revenue|customers|address|phone)\b/.test(q)) return unknown();
+  if (/\b(big\s?back)\b/.test(q)) {
+    const project = currentProjects.find(entry => entry.slug === 'bigback')!;
+    return answer(`${project.organization}: ${project.summary}`, 'BigBack', '/#experience-bigback');
+  }
+  if (/\b(project|projects)\b/.test(q) && !/\b(orena|microsoft|remmie|bmc|helix|rbc)\b/.test(q)) {
+    return answer(currentProjects.map(project => `${project.organization}: ${project.summary}`).join('\n\n'), 'What I’m up to', '/#current');
+  }
   if (/\b(contact|email|reach|hello|hi|connect)\b/.test(q)) {
     return answer(`You can reach Shahmeer at ${profile.email}. A research idea, a collaboration, or a simple hello is a good place to start.`, 'Send an email', `mailto:${profile.email}`);
   }
@@ -32,7 +39,8 @@ export function answerQuestion(question: string): PortfolioAnswer {
   }
   if (roles.length) {
     if (/\b(current|currently|today|still)\b/.test(q) && !roles.every(e => e.ongoing)) return unknown();
-    return answer(roles.map(e => `${e.organization}: ${e.title} (${e.date}), ${e.location}. ${e.summary}${e.team ? ` Team: ${e.team}.` : ''}`).join('\n\n'), roles.length === 1 ? `${roles[0].organization} experience` : `${roles[0].organization} roles`, '/#experience');
+    const orena = roles.length === 1 && roles[0].slug === 'orena';
+    return answer(roles.map(e => `${e.organization}: ${orena ? '' : `${e.title} `}(${e.date}), ${e.location}. ${e.summary}${e.team ? ` Team: ${e.team}.` : ''}`).join('\n\n'), orena ? 'Orena' : roles.length === 1 ? `${roles[0].organization} experience` : `${roles[0].organization} roles`, orena ? '/#experience-orena' : '/#experience');
   }
   if (/\b(current|currently|today|still)\b/.test(q)) return unknown();
   if (/\b(waterloo|university|education|study|studies|engineering)\b/.test(q)) {
@@ -49,8 +57,8 @@ export function answerQuestion(question: string): PortfolioAnswer {
   if (/\b(photo|photos|photographs|pictures|slideshow|gallery)\b/.test(q)) {
     return answer('The slideshow is a small window into life beyond the work: markets, city evenings, mountain trails, and small pauses. All seven photographs were shared by Shahmeer.', 'See the photographs', '/#photos');
   }
-  if (/\b(project|projects|built|building|code)\b/.test(q)) {
-    return answer('Projects will be added as Shahmeer shares specific work. For now, you can explore his research and building experience, including Orena.', 'Explore the experience', '/#experience');
+  if (/\b(built|building|code)\b/.test(q)) {
+    return answer(currentProjects.map(project => `${project.organization}: ${project.summary}`).join('\n\n'), 'What I’m up to', '/#current');
   }
   if (/\b(experience|roles|career|work|does|about|who|scientist|researcher|employer|employs|company)\b/.test(q)) {
     return answer('Shahmeer is an applied scientist and researcher focused on applied AI. His experience spans Orena, Microsoft, Remmie Health, BMC Helix, BMC, and RBC. He studies Systems Design Engineering at the University of Waterloo.', 'Experience', '/#experience');

@@ -12,6 +12,9 @@
 .experience-logo img{width:36px;height:36px;object-fit:contain}
 .experience-logo-orena img{width:40px;height:40px;border-radius:5px}
 .experience-company-link{display:inline-block;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:5px;transition:text-decoration-color 180ms}
+.current-project-links{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:5px;font-size:14px;line-height:1.6;color:var(--muted)}
+.current-project-links a{display:inline-flex;align-items:center;gap:4px;min-height:28px;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+.current-project-links a:hover{text-decoration-color:currentColor}
 .experience-identity h3{font-size:20px;line-height:1.35}
 .experience-identity p{font-size:14px;margin-top:4px;line-height:1.5}
 .experience-team{display:block;font-size:12px;color:var(--soft);margin-top:4px;line-height:1.5}

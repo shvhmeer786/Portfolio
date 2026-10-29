@@ -1,11 +1,12 @@
-import { experiences, profile } from '../content/portfolio';
+import { profile, internshipExperiences, currentProjects } from '../content/portfolio';
 
 export const guideTargets = {
   main: { title: 'Meet Shahmeer.', description: `${profile.introduction} Based in ${profile.location}.`, question: 'Who is Shahmeer?' },
   photos: { title: 'Life beyond the screen.', description: 'A few places, faces, and small pauses—another part of Shahmeer’s story.', question: 'Tell me about the photographs' },
-  experience: { title: 'Research, building, and learning.', description: 'Seven roles across applied science, machine learning, and building a company. Company names and logos open their websites.', question: 'Tell me about his experience' },
+  current: { title: 'What Shahmeer’s building now.', description: 'Orena and BigBack: current projects in event planning and social food discovery.', question: 'What projects is he working on?' },
+  experience: { title: 'Research, building, and learning.', description: 'Internships across applied science, machine learning, and data science. Company names and logos open their websites.', question: 'Tell me about his experience' },
   contact: { title: 'A good conversation starts here.', description: `A research idea, a collaboration, or a hello—reach Shahmeer at ${profile.email}.`, question: 'How can I contact Shahmeer?' },
-  ...Object.fromEntries(experiences.map(entry => [`experience-${entry.slug}`, { title: entry.organization === 'Orena' ? 'This is what Shahmeer’s building now.' : `${entry.organization} · ${entry.title}`, description: `${entry.summary} ${entry.date}.`, question: `Tell me about ${entry.organization} ${entry.title}` }])),
+  ...Object.fromEntries([...internshipExperiences, ...currentProjects].map(entry => [`experience-${entry.slug}`, { title: entry.title ? `${entry.organization} · ${entry.title}` : entry.organization, description: `${entry.summary} ${entry.date}.`, question: `Tell me about ${entry.organization}` }])),
 } as Record<string, { title: string; description: string; question: string }>;
 
 export const tourStops = ['photos', 'experience-orena', 'experience-microsoft', 'contact'] as const;
@@ -17,12 +18,14 @@ export function getCompanionAction(question: string): CompanionAction | null {
   if (/^(tour|guided tour)$/.test(q) || /\b(take|start|begin|give|show|want|like)\b.*\b(tour|around)\b/.test(q)) return { kind: 'tour' };
   if (!/\b(show|take|go|open|scroll|bring|jump|back|navigate)\b/.test(q)) return null;
   const target = /\b(microsoft)\b/.test(q) ? 'experience-microsoft'
+    : /\b(big\s?back)\b/.test(q) ? 'experience-bigback'
     : /\b(orena)\b/.test(q) ? 'experience-orena'
     : /\b(remmie)\b/.test(q) ? 'experience-remmie'
     : /\b(bmc|helix)\b/.test(q) ? /\b(machine learning|ml engineer)\b/.test(q) ? 'experience-bmc' : 'experience-bmc-helix'
     : /\b(rbc)\b/.test(q) ? /\b(data engineer)\b/.test(q) ? 'experience-rbc-data-engineer' : 'experience-rbc-data-scientist'
     : /\b(photo|photos|picture|pictures|slideshow|gallery)\b/.test(q) ? 'photos'
     : /\b(contact|email|hello)\b/.test(q) ? 'contact'
+    : /\b(project|projects|current)\b/.test(q) ? 'current'
     : /\b(experience|roles|work|career)\b/.test(q) ? 'experience'
     : /\b(about|personality)\b/.test(q) ? 'main'
     : /\b(top|home|intro|introduction)\b/.test(q) ? 'main' : null;

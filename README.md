@@ -25,6 +25,8 @@ The companion currently uses local, factual portfolio responses in `src/lib/port
 
 ## Motion and interactions
 
+The “What I’m up to” section above Experience contains Orena and BigBack without executive titles. Both lists reuse the same row component, responsive layout, reveal animation, and glass hover treatment. BigBack uses the official Bite B logo and links to its website and GitHub; its status says “In progress” rather than assuming a start date. The existing Orena anchor and tour stop remain available, and the companion can navigate to BigBack or the current-projects section.
+
 - Gentle continuous floating, wandering, blinking, and pointer-following eyes.
 - Short companion greetings or thinking bubbles every 15–20 seconds.
 - The companion rests in the viewport’s bottom-right corner during normal scrolling. Every homepage entry, refresh, or revisit opens a skippable 2.25-second painted intro: small Orena, Seattle, Waterloo, and waves images make one smooth 1.1-second orbit, then grow into the fan and gather into the SA signature before two charcoal curtains reveal the page. Counter-rotation keeps the artwork upright during the orbit, and the same four tiles carry continuously into the spread. Returning from a project page or restoring the homepage with the browser’s Back button also replays it. The companion stays in its corner afterward without asking to start a tour. Visitors can click the bot and choose “Take the tour” or ask for it in chat. Reduced-motion visitors and section links bypass the opening. Slow or failed artwork loads bypass it within one second; the page keeps loading underneath.

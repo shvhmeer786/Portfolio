@@ -9,6 +9,8 @@ test('distinguishes navigation instructions from factual questions', () => {
   assert.deepEqual(getCompanionAction('Scroll to contact'), { kind: 'navigate', target: 'contact' });
   assert.deepEqual(getCompanionAction('Show me the about section'), { kind: 'navigate', target: 'main' });
   assert.deepEqual(getCompanionAction('Take the tour'), { kind: 'tour' });
+  assert.deepEqual(getCompanionAction('Show me BigBack'), { kind: 'navigate', target: 'experience-bigback' });
+  assert.deepEqual(getCompanionAction('Show me his current projects'), { kind: 'navigate', target: 'current' });
 });
 test('navigation stays within known portfolio destinations and respects negation', () => {
   for (const request of ['Open https://other.example', 'Open my bank account', 'Do not show me Microsoft', 'Cancel the tour', 'Show me a password']) assert.equal(getCompanionAction(request), null);

@@ -8,15 +8,26 @@ test('answers supplied Microsoft experience and links to the experience section'
   assert.match(answer.text, /research/i);
   assert.equal(answer.sources[0].href, '/#experience');
 });
-test('answers co-founder questions using the supplied event planning work', () => {
+test('describes Orena as current work without executive titles', () => {
   const answer = answerQuestion('Tell me about Orena');
-  assert.match(answer.text, /CTO/);
-  assert.match(answer.text, /Co-founder/);
+  assert.doesNotMatch(answer.text, /CTO|CEO/);
+  assert.equal(answer.sources[0].href, '/#experience-orena');
   assert.match(answer.text, /event planning/);
   assert.doesNotMatch(answer.text, /funding|customers|revenue/i);
 });
 test('returns the exact public contact address', () => {
   assert.match(answerQuestion('How can I contact him?').text, /shvhmeer@gmail\.com/);
+});
+test('describes current projects and BigBack without inventing executive titles or launch dates', () => {
+  const bigback = answerQuestion('What is BigBack?');
+  assert.match(bigback.text, /social food app|rankings/i);
+  assert.equal(bigback.sources[0].href, '/#experience-bigback');
+  const projects = answerQuestion('What projects is he currently working on?');
+  assert.match(projects.text, /Orena/);
+  assert.match(projects.text, /BigBack/);
+  assert.doesNotMatch(projects.text, /CTO|CEO|2026/);
+  assert.equal(projects.sources[0].href, '/#current');
+  assert.match(answerQuestion('Tell me about his Microsoft projects').text, /Microsoft: Applied Scientist/);
 });
 test('does not invent answers to unprovided personal facts', () => {
   const answer = answerQuestion('What is his favourite movie?');
@@ -46,7 +57,7 @@ test('answers the supplied Seattle and Toronto location', () => {
 });
 
 test('all experience answers point to the single-page overview', () => {
-  for (const question of ['Microsoft', 'Orena', 'Remmie', 'BMC', 'RBC']) {
+  for (const question of ['Microsoft', 'Remmie', 'BMC', 'RBC']) {
     assert.equal(answerQuestion(question).sources[0].href, '/#experience');
   }
 });

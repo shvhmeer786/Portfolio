@@ -103,6 +103,23 @@ export const photos = [
   { src: '/images/personal/photo-07.jpg', width: 4284, height: 5712, alt: 'An iced green drink resting on a railing beside leafy plants', caption: 'A small pause.' },
 ];
 
+// Keep the original Orena anchor and source data available to the companion.
+// Current projects are shown separately from the internship experience list.
+export const internshipExperiences = experiences.filter(entry => entry.slug !== 'orena');
+export const currentProjects: (ExperienceEntry & { links: { label: string; href: string }[] })[] = [
+  {
+    ...experiences.find(entry => entry.slug === 'orena')!, title: '',
+    links: [{ label: 'Website', href: 'https://www.orena.dev/' }],
+  },
+  {
+    slug: 'bigback', organization: 'BigBack', title: '',
+    summary: 'A social food app for discovering places through friends, sharing meals, and building personal rankings. Launching at Waterloo first.',
+    date: 'In progress', ongoing: true, location: 'Waterloo, Ontario',
+    href: 'https://bigback.app/', logo: '/logos/bigback.svg',
+    links: [{ label: 'Website', href: 'https://bigback.app/' }, { label: 'GitHub', href: 'https://github.com/shvhmeer786/BigBack' }],
+  },
+];
+
 export const botMoments = [
   { text: 'A little curious?', mood: 'curious' },
   { text: 'Ask me about Shahmeer.', mood: 'wave' },
