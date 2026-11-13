@@ -42,12 +42,14 @@ export const experiences: ExperienceEntry[] = [
   },
   {
     slug: 'microsoft', organization: 'Microsoft', title: 'Applied Scientist',
+    team: 'Security Research MDO',
     summary: 'Security research on foundation models, adversarial attacks, LLM evaluation, and agents.',
     date: 'May–Sep 2026', location: 'Redmond, Washington',
     href: 'https://www.microsoft.com/en-us/research/', logo: '/logos/microsoft.png',
   },
   {
-    slug: 'remmie', organization: 'Remmie Health', title: 'ML Researcher · Innovation Lead',
+    slug: 'remmie', organization: 'Remmie Health', title: 'ML Researcher',
+    team: 'Innovation Lead',
     summary: 'Deep learning and computer vision research, with a focus on model optimization.',
     date: 'Sep–Dec 2025', location: 'Seattle, Washington',
     href: 'https://remmiehealth.com/', logo: '/logos/remmie.png',
