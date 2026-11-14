@@ -353,10 +353,10 @@ body{font-size:18px;line-height:1.65}
 .memoji-float{animation:memoji-float 5.6s ease-in-out infinite;transform-origin:50% 75%}
 .memoji-look{transform-origin:50% 55%}
 .memoji-face{display:block;width:100%;height:100%;object-fit:contain;user-select:none;filter:drop-shadow(0 3px 4px #00000014)}
-.memoji-avatar[data-mood=wave] .memoji-float{animation:memoji-hello 1.1s ease-in-out 2}
-.memoji-avatar[data-mood=thinking] .memoji-float{animation:memoji-think 3s ease-in-out infinite}
-.memoji-avatar[data-mood=speaking] .memoji-float{animation:memoji-nod 1s ease-in-out 3}
-.memoji-avatar[data-mood=listening] .memoji-float{animation:memoji-listen 5s ease-in-out infinite}
+.memoji-avatar[data-mood=wave] .memoji-reaction{animation:memoji-hello 2.4s ease-in-out infinite}
+.memoji-avatar[data-mood=thinking] .memoji-reaction{animation:memoji-think 3s ease-in-out infinite}
+.memoji-avatar[data-mood=speaking] .memoji-reaction{animation:memoji-nod 1s ease-in-out 3}
+.memoji-avatar[data-mood=listening] .memoji-reaction{animation:memoji-listen 5s ease-in-out infinite}
 .memoji-avatar[data-resting=true] .memoji-float{animation:none;transform:none}
 .bot-launcher.avatar-launcher:focus-visible{outline:2px solid #88877d;outline-offset:4px}
 .portfolio-avatar .bot-label{margin-top:7px}
@@ -374,3 +374,20 @@ body{font-size:18px;line-height:1.65}
   .portfolio-avatar .bot-panel{bottom:98px}
   .portfolio-avatar .bot-thought{bottom:99px}
 }
+
+/* The neutral head stays opaque underneath feathered facial expressions. */
+.memoji-turn,.memoji-reaction{display:block;position:relative;width:100%;height:100%;transform-style:preserve-3d}
+.memoji-frames{display:block;position:relative;height:100%;width:auto;aspect-ratio:170/256;margin-inline:auto}
+.memoji-frame{position:absolute;inset:0;opacity:0;transition:opacity 180ms ease;mask-image:radial-gradient(ellipse 51% 36% at 50% 67%,#000 69%,transparent 100%);-webkit-mask-image:radial-gradient(ellipse 51% 36% at 50% 67%,#000 69%,transparent 100%)}
+.memoji-frame[data-visible=true]{opacity:1}
+.memoji-gaze{position:absolute;inset:0;mask-image:radial-gradient(ellipse 15% 6% at 31% 60%,#000 58%,transparent 100%),radial-gradient(ellipse 15% 6% at 71% 60%,#000 58%,transparent 100%);-webkit-mask-image:radial-gradient(ellipse 15% 6% at 31% 60%,#000 58%,transparent 100%),radial-gradient(ellipse 15% 6% at 71% 60%,#000 58%,transparent 100%);animation:memoji-gaze 7.6s ease-in-out infinite}
+.memoji-blink{position:absolute;inset:0;opacity:0;transition:opacity 35ms ease;mask-image:linear-gradient(transparent 51%,#000 56%,#000 66%,transparent 71%);-webkit-mask-image:linear-gradient(transparent 51%,#000 56%,#000 66%,transparent 71%)}
+.memoji-avatar[data-blinking=true] .memoji-blink{opacity:1}
+.memoji-avatar[data-blinking=true] .memoji-gaze{visibility:hidden}
+.memoji-turn{animation:memoji-idle-turn 9s ease-in-out infinite;transform-origin:50% 55%}
+.memoji-reaction{transform-origin:50% 60%}
+.memoji-avatar[data-resting=true] .memoji-turn,.memoji-avatar[data-resting=true] .memoji-reaction,.memoji-avatar[data-resting=true] .memoji-gaze{animation:none;transform:none}
+.memoji-avatar[data-resting=true] .memoji-gaze{visibility:hidden}
+.memoji-avatar[data-resting=true] .memoji-frame{transition:none}
+@keyframes memoji-idle-turn{0%,100%{transform:rotateY(-7deg) rotateX(2deg) translateZ(0)}25%{transform:rotateY(9deg) rotateX(-4deg) translateZ(3px)}55%{transform:rotateY(-10deg) rotateX(-2deg) translateZ(1px)}80%{transform:rotateY(5deg) rotateX(5deg) translateZ(4px)}}
+@keyframes memoji-gaze{0%,100%{transform:translate(-.25px,0)}25%{transform:translate(.4px,-.15px)}50%{transform:translate(.15px,.2px)}75%{transform:translate(-.35px,-.1px)}}
