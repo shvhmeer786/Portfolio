@@ -9,8 +9,8 @@ test('chat states override the idle expression cycle', () => {
     assert.equal(memojiExpression('wave', time, false), 'smile');
   }
   assert.equal(memojiExpression('speaking', 0, false), 'talk');
-  assert.equal(memojiExpression('speaking', 420, false), 'smile');
-  assert.equal(memojiExpression('speaking', 840, false), 'talk');
+  assert.equal(memojiExpression('speaking', 1100, false), 'smile');
+  assert.equal(memojiExpression('speaking', 2200, false), 'talk');
 });
 
 test('idle expressions flow through curiosity and a smile, then return to neutral', () => {
