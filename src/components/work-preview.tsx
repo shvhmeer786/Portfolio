@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { ArrowLeft, ArrowRight, ArrowUpRight, ArrowsOutSimple, Pause, Play, X } from '@phosphor-icons/react';
 import { useReducedMotion } from 'motion/react';
 import dynamic from 'next/dynamic';
+import { WorkStudio } from './work-studio';
 import { studies, work, type Study } from '@/content/work-studies';
 
 const ProductDemo = dynamic(() => import('./product-demo'), {
@@ -14,7 +15,7 @@ const Gallery = createContext<{open: (slug: Study) => void, active: boolean}>({o
 
 type Drawing = Exclude<Study, 'bigback'>;
 
-function Artwork({ slug, large = false }: { slug: Drawing; large?: boolean }) {
+function OrenaFilm() {
   const ref = useRef<HTMLCanvasElement>(null);
   const { active, open } = useContext(Gallery);
   const paused = useRef(false);
@@ -26,7 +27,7 @@ function Artwork({ slug, large = false }: { slug: Drawing; large?: boolean }) {
   useEffect(() => {
     const canvas = ref.current!;
     const ctx = canvas.getContext('2d');
-    if (!ctx || (active && !large)) return;
+    if (!ctx || active) return;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     let visible = false, disposed = false, hover = false, frame = 0;
     let draw: Awaited<ReturnType<typeof import('@/lib/orena-motion').createOrenaMotion>> | undefined;
@@ -39,7 +40,7 @@ function Artwork({ slug, large = false }: { slug: Drawing; large?: boolean }) {
       frame = 0;
       if (!draw || !ctx || !visible || document.hidden) return;
       const moving = !paused.current && !reduced.matches;
-      if (!large && !hover && moving && now - last < 1000/32) { play(); return; }
+      if (!hover && moving && now - last < 1000/32) { play(); return; }
       const dt = Math.min(.05, (now - last)/1000);
       last = now;
       if (moving) { time += dt; clock.current = time; }
@@ -50,8 +51,6 @@ function Artwork({ slug, large = false }: { slug: Drawing; large?: boolean }) {
         x += vx * dt;
         y += vy * dt;
       }
-      if (large && !reduced.matches) canvas.style.transform =
-        'perspective(700px) rotateX('+(-y*6)+'deg) rotateY('+(x*8)+'deg)';
       ctx.save();
       ctx.scale(canvas.width / 360, canvas.height / 240);
       draw(ctx, time, x, y, hover);
@@ -67,32 +66,19 @@ function Artwork({ slug, large = false }: { slug: Drawing; large?: boolean }) {
       play();
     }
     function point(e: PointerEvent) {
-      if (!large && (reduced.matches || paused.current || e.pointerType === 'touch')) return;
+      if (reduced.matches || paused.current || e.pointerType === 'touch') return;
       const b = canvas.getBoundingClientRect();
-      hover = large || !reduced.matches;
+      hover = true;
       tx = Math.max(-1, Math.min(1, 2*(e.clientX-b.left)/b.width - 1));
       ty = Math.max(-1, Math.min(1, 2*(e.clientY-b.top)/b.height - 1));
       play();
     }
     function reset() { hover = false; tx = ty = 0; play(); }
-    function press(e: PointerEvent) {
-      if (large) canvas.setPointerCapture(e.pointerId);
-      point(e);
-    }
     resume.current = play;
-    function key(e: KeyboardEvent) {
-      if (!large || !['ArrowUp','ArrowDown','Home'].includes(e.key)) return;
-      e.preventDefault();
-      hover = e.key !== 'Home';
-      tx = ty = e.key === 'Home' ? 0 : Math.max(-1, Math.min(1, tx + (e.key === 'ArrowUp' ? .25 : -.25)));
-      play();
-    }
     async function load() {
       loading = true;
       try {
-        draw = slug === 'orena'
-          ? await (await import('@/lib/orena-motion')).createOrenaMotion()
-          : (await import('@/lib/work-art')).scenes[slug];
+        draw = await (await import('@/lib/orena-motion')).createOrenaMotion();
         if (!disposed) size();
       } finally {
         loading = false;
@@ -109,11 +95,7 @@ function Artwork({ slug, large = false }: { slug: Drawing; large?: boolean }) {
     document.addEventListener('visibilitychange', play);
     reduced.addEventListener('change', reset);
     canvas.addEventListener('pointermove', point);
-    canvas.addEventListener('pointerdown', press);
     canvas.addEventListener('pointerleave', reset);
-    canvas.addEventListener('lostpointercapture', reset);
-    canvas.addEventListener('keydown', key);
-    canvas.addEventListener('blur', reset);
     return () => {
       disposed = true;
       cancelAnimationFrame(frame);
@@ -123,37 +105,25 @@ function Artwork({ slug, large = false }: { slug: Drawing; large?: boolean }) {
       reduced.removeEventListener('change', reset);
       resume.current = null;
       canvas.removeEventListener('pointermove', point);
-      canvas.removeEventListener('pointerdown', press);
       canvas.removeEventListener('pointerleave', reset);
-      canvas.removeEventListener('lostpointercapture', reset);
-      canvas.removeEventListener('keydown', key);
-      canvas.removeEventListener('blur', reset);
     };
-  }, [slug, large, active]);
+  }, [active]);
   function toggle() {
     paused.current = !paused.current;
     setStill(paused.current);
     resume.current?.();
   }
-  const artwork = <canvas ref={ref} className="study-art" width={360} height={240}
-    tabIndex={large ? 0 : undefined} aria-hidden={!large}
-    aria-label={large ? studies[slug].gesture + ' with the pointer or up and down arrows. Home to reset.' : undefined} />;
-  if (slug === 'orena') return <div className="film-frame">
+  return <div className="film-frame">
     <button type="button" className="study-preview" data-art="orena" aria-label="Try Orena demo"
       aria-haspopup="dialog" onClick={() => open('orena')}>
-      {artwork}
+      <canvas ref={ref} className="study-art" width={360} height={240} aria-hidden="true" />
       <span>Try demo<ArrowsOutSimple size={16}/></span>
     </button>
     {!reducedMotion && <button type="button" className="film-toggle" aria-label={still ? 'Play Orena intro' : 'Pause Orena intro'} onClick={toggle}>
       {still ? <Play size={16} weight="fill"/> : <Pause size={16} weight="fill"/>}
     </button>}
   </div>;
-  return <>{artwork}
-    <div className="study-instruction">
-      <span>{studies[slug].gesture} · Drag or ↑ ↓</span>
-      {!reducedMotion && <button onClick={toggle}>{still ? 'Play' : 'Pause'}</button>}
-    </div>
-  </>;
+
 }
 
 function BigBackFilm() {
@@ -211,7 +181,7 @@ export function Preview({ slug, label }: { slug: string; label: string }) {
   const { open } = useContext(Gallery);
   if (!Object.hasOwn(studies, slug)) return null;
   if (slug === 'bigback') return <BigBackFilm/>;
-  if (slug === 'orena') return <Artwork slug={slug}/>;
+  if (slug === 'orena') return <OrenaFilm/>;
   return <button type="button" className="study-link" aria-haspopup="dialog"
     aria-label={'View work at ' + label} onClick={() => open(slug as Drawing)}>
     View work <ArrowsOutSimple size={14}/>
@@ -253,7 +223,7 @@ export function WorkGallery({ children }: { children: ReactNode }) {
         </header>
         <div className="study-body" key={slug}>
           <div className="study-stage" data-app={product?slug:undefined}>
-            {product ? <ProductDemo product={slug}/> : <Artwork slug={slug} large/>}
+            {product ? <ProductDemo product={slug}/> : <WorkStudio slug={slug}/>}
           </div>
           <div className="study-notes">
             <p>{entry.title || 'Interactive demo'}</p>

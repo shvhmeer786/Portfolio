@@ -8,6 +8,9 @@ import { scenes } from './work-art';
 
 test('every portfolio item has a distinct preview and story', () => {
   assert.deepEqual(work.map(w=>w.slug).sort(),Object.keys(studies).sort());
+  for (const slug of Object.keys(scenes)) {
+    assert.ok(existsSync('public/images/studies/'+slug+'.jpg'), slug+' needs a fallback image');
+  }
   const animations = { ...scenes, orena: createOrenaMotion };
   assert.ok(existsSync('public/logos/orena.svg'));
   assert.deepEqual(Object.keys(animations).sort(),Object.keys(studies).filter(slug=>slug!=='bigback').sort());
