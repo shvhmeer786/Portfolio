@@ -1,13 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Pause, Play, ArrowsOutCardinal } from '@phosphor-icons/react';
-import type { Role, createStudio } from '@/lib/work-art';
+import { Pause, Play, ArrowsOutSimple } from '@phosphor-icons/react';
+import { drawStudy, type Role } from '@/lib/work-art';
 
 const scripts:Record<Role,[string,string][]> = {
   microsoft:[
-    ['Read','An incoming message enters the intent classifier.'],
-    ['Tag','Message tags guided the creation of 40,000 synthetic examples.'],
+    ['Read','The agent splits an incoming message into tokens.'],
+    ['Tag','The agent infers intent from the message. Its tags informed 40,000 synthetic examples.'],
     ['Review','Recall rose from 69% to 81% on held-out real emails.'],
   ],
   remmie:[
@@ -26,7 +26,7 @@ const scripts:Record<Role,[string,string][]> = {
     ['Retrieve','The selected passage provides context for the answer.'],
   ],
   'rbc-data-scientist':[
-    ['Compare','Each pin represents a sample credit record.'],
+    ['Compare','The shaded band shows the expected range for sample records.'],
     ['Detect','One record departs from the surrounding pattern.'],
     ['Flag','The model flags the unusual record for review.'],
   ],
@@ -37,125 +37,133 @@ const scripts:Record<Role,[string,string][]> = {
   ],
 };
 
+type FilmProps = {slug:Role;label:string;active:boolean;onOpen:()=>void};
+
+export function WorkFilm({slug,label,active,onOpen}:FilmProps){
+  const ref=useRef<HTMLDivElement>(null);
+  const [near,setNear]=useState(false);
+  const [paused,setPaused]=useState(false);
+  const [hidden,setHidden]=useState(false);
+
+  useEffect(()=>{
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    const preference=()=>setPaused(reduced.matches);
+    const visibility=()=>setHidden(document.hidden);
+    preference();
+    visibility();
+    const observer=new IntersectionObserver(([entry])=>setNear(entry.isIntersecting),{rootMargin:'320px 0px'});
+    observer.observe(ref.current!);
+    reduced.addEventListener('change',preference);
+    document.addEventListener('visibilitychange',visibility);
+    return ()=>{
+      observer.disconnect();
+      reduced.removeEventListener('change',preference);
+      document.removeEventListener('visibilitychange',visibility);
+    };
+  },[]);
+
+  const animate=near&&!active&&!hidden&&!paused;
+  const base='/images/studies/'+slug;
+  return <div className="film-frame study-film" ref={ref}>
+    <button type="button" className="study-preview" onClick={onOpen} aria-haspopup="dialog"
+      aria-label={'View work at '+label}>
+      <span className="study-display" data-study={slug}>
+        <img src={base+'.jpg'} width={432} height={288} loading="lazy" alt=""/>
+        {animate&&<img src={base+'.gif'} width={432} height={288} alt=""/>}
+      </span>
+      <span><ArrowsOutSimple size={15} aria-hidden="true"/></span>
+    </button>
+    <button type="button" className="film-toggle" aria-label={(paused?'Play ':'Pause ')+label+' preview'}
+      onClick={()=>setPaused(!paused)}>
+      {paused?<Play size={13} weight="fill"/>:<Pause size={13} weight="fill"/>}
+    </button>
+  </div>;
+}
+
 export function WorkStudio({slug}:{slug:Role}){
   const canvas=useRef<HTMLCanvasElement>(null);
   const range=useRef<HTMLInputElement>(null);
   const clock=useRef(.1);
-  const [playing,play]=useState<boolean|null>(null);
+  const [playing,play]=useState(false);
   const [chapter,setChapter]=useState(0);
-  const [failed,fail]=useState(false);
-  const [ready,setReady]=useState(false);
-  const run=useRef(false);
   const request=useRef<()=>void>(()=>{});
+  const running=useRef(false);
   const script=scripts[slug];
 
   useEffect(()=>{
     const el=canvas.current!;
-    const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-    const preference=()=>play(!reduce.matches);
+    const ctx=el.getContext('2d');
+    if(!ctx)return;
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    const preference=()=>play(!reduced.matches);
     preference();
-    reduce.addEventListener('change',preference);
-    let studio:ReturnType<typeof createStudio>|undefined;
-    let visible=false,disposed=false,id=0,last=0,rendered=false;
-    let x=0,y=0,vx=0,vy=0,tx=0,ty=0;
-    let drag:{x:number;y:number;id:number}|undefined;
+    reduced.addEventListener('change',preference);
+    let id=0,last=0,dragging=false,visible=true;
     function start(){
-      if(!disposed && studio && visible && !document.hidden && !id) id=requestAnimationFrame(frame);
+      if(!document.hidden&&visible&&!id)id=requestAnimationFrame(frame);
     }
     request.current=start;
     function frame(now:number){
       id=0;
-      if(!studio||!visible||document.hidden)return;
-      if(now-last<1000/48 && run.current && !drag){start();return;}
-      const dt=Math.min(.05,(now-last)/1000);
+      if(!ctx||!visible||document.hidden)return;
+      const moving=running.current&&!dragging;
+      if(moving&&last&&now-last<1000/45){start();return;}
+      if(moving)clock.current=(clock.current+Math.min(80,now-last)/8000)%1;
       last=now;
-      if(run.current)clock.current=(clock.current+dt/12)%1;
-      if(reduce.matches){x=tx;y=ty;vx=vy=0;}
-      else{
-        vx+=((tx-x)*155-vx*19)*dt;vy+=((ty-y)*155-vy*19)*dt;
-        x+=vx*dt;y+=vy*dt;
-      }
-      studio.render(clock.current,x,y);
-      if(!rendered){ rendered=true;setReady(true); }
+      const t=clock.current;
+      drawStudy(ctx,slug,t);
       const slider=range.current!;
-      slider.value=String(Math.round(clock.current*1000));
-      slider.style.setProperty('--position',clock.current*100+'%');
-      setChapter(Math.min(2,Math.floor(clock.current*3)));
-      if(run.current||Math.abs(x-tx)+Math.abs(y-ty)+Math.abs(vx)+Math.abs(vy)>.002)start();
+      slider.value=String(Math.round(t*1000));
+      slider.style.setProperty('--position',t*100+'%');
+      setChapter(Math.min(2,Math.floor(t*3)));
+      if(moving)start();
+    }
+    function seek(e:PointerEvent){
+      if(!dragging||!el.hasPointerCapture(e.pointerId))return;
+      const box=el.getBoundingClientRect();
+      clock.current=Math.max(0,Math.min(.9999,(e.clientX-box.left)/box.width));
+      start();
     }
     function down(e:PointerEvent){
-      if(!e.isPrimary || e.button!==0)return;
+      if(!e.isPrimary||e.button!==0)return;
+      dragging=true;
       el.setPointerCapture(e.pointerId);
-      drag={x:e.clientX,y:e.clientY,id:e.pointerId};
+      seek(e);
     }
-    function move(e:PointerEvent){
-      if(!drag || e.pointerId!==drag.id)return;
-      tx=Math.max(-1,Math.min(1,(drag.x-e.clientX)*3/el.clientWidth));
-      ty=Math.max(-1,Math.min(1,(e.clientY-drag.y)*3/el.clientHeight));
-      start();
-    }
-    function rotate(e:KeyboardEvent){
-      if(e.key==='Home')tx=ty=0;
-      else if(e.key==='ArrowLeft')tx=Math.min(1,tx+.25);
-      else if(e.key==='ArrowRight')tx=Math.max(-1,tx-.25);
-      else if(e.key==='ArrowUp')ty=Math.min(1,ty+.25);
-      else if(e.key==='ArrowDown')ty=Math.max(-1,ty-.25);
-      else return;
-      e.preventDefault();
-      e.stopPropagation();
-      start();
-    }
-    function release(){drag=undefined;tx=ty=0;start();}
-    function resize(){studio?.resize();start();}
-    function lost(){disposed=true;cancelAnimationFrame(id);fail(true);}
-    const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;start();});
-    const size=new ResizeObserver(resize);
-    size.observe(el);observer.observe(el);
-    document.addEventListener('visibilitychange',start);
-    el.addEventListener('keydown',rotate);
-    el.addEventListener('blur',release);
+    function release(){dragging=false;start();}
+    const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;start()});
+    observer.observe(el);
     el.addEventListener('pointerdown',down);
-    el.addEventListener('pointermove',move);
+    el.addEventListener('pointermove',seek);
     el.addEventListener('lostpointercapture',release);
-    el.addEventListener('webglcontextlost',lost);
-    import('@/lib/work-art').then(({createStudio})=>{
-      if(disposed)return;
-      studio=createStudio(el,slug);
-      resize();
-    }).catch(()=>{if(!disposed)fail(true);});
+    document.addEventListener('visibilitychange',start);
+    start();
     return ()=>{
-      disposed=true;
+      observer.disconnect();
       cancelAnimationFrame(id);
-      size.disconnect();observer.disconnect();
-      reduce.removeEventListener('change',preference);
-      el.removeEventListener('keydown',rotate);
-      el.removeEventListener('blur',release);
+      reduced.removeEventListener('change',preference);
       el.removeEventListener('pointerdown',down);
-      el.removeEventListener('pointermove',move);
+      el.removeEventListener('pointermove',seek);
       el.removeEventListener('lostpointercapture',release);
-      el.removeEventListener('webglcontextlost',lost);
       document.removeEventListener('visibilitychange',start);
-      studio?.dispose();
     };
   },[slug]);
-  useEffect(()=>{run.current=!!playing; request.current();},[playing]);
+  useEffect(()=>{running.current=playing;request.current()},[playing]);
   function seek(position:number){
-    play(false);run.current=false;clock.current=position;
-    setChapter(Math.min(2,Math.floor(position*3)));request.current();
+    clock.current=Math.min(.9999,position);
+    request.current();
   }
   return <div className="work-studio">
-    <div className="work-table" data-ready={ready&&!failed}>
-      {(!ready||failed)&&<img alt="Illustrative workflow model" src={'/images/studies/'+slug+'.jpg'}/>}
-      <canvas ref={canvas} width={900} height={600} tabIndex={ready&&!failed?0:-1} aria-hidden={!ready||failed}
-        aria-label="Illustrative 3D model. Drag or use arrow keys to rotate. Press Home to reset."/>
-      {ready&&!failed&&<span><ArrowsOutCardinal/> Drag to rotate</span>}
+    <div className="study-display" data-study={slug}>
+      <canvas ref={canvas} width={1440} height={960} aria-label="Illustrative workflow. Drag to scrub or use the timeline below."/>
     </div>
-    {!failed&&<div className="work-transport">
+    <div className="work-transport">
       <button aria-label={playing?'Pause animation':'Play animation'} onClick={()=>play(!playing)}>{playing?<Pause weight="fill"/>:<Play weight="fill"/>}</button>
       <input type="range" ref={range} min="0" max="1000" defaultValue="100" aria-label="Workflow timeline" onChange={e=>seek(Number(e.target.value)/1000)}/>
-    </div>}
+    </div>
     <div className="work-steps">{script.map(([title],i)=><button key={title} aria-pressed={chapter===i}
-      onClick={()=>seek([.195,.51,.763][i])}><span>0{i+1}</span>{title}</button>)}</div>
+      onClick={()=>seek([.12,.42,.71][i])}><span>0{i+1}</span>{title}</button>)}</div>
     <p>{script[chapter][1]}</p>
+    <small>Sample workflow · Drag to scrub</small>
   </div>;
 }

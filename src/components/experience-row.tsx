@@ -24,11 +24,10 @@ export function ExperienceRow({ entry }: { entry: ExperienceEntry & { links?: { 
         {entry.links && <div className="current-project-links">{entry.links.map(link => <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer" aria-label={`${entry.organization} ${link.label}`}>{link.label}<ArrowUpRight size={13} aria-hidden="true" /></a>)}</div>}
       </div>
     </div>
-    {entry.links && <Preview slug={entry.slug} label={entry.organization} />}
     <div className="experience-summary">
       <p>{entry.summary}</p>
-      {!entry.links && <Preview slug={entry.slug} label={entry.organization + ' · ' + entry.title} />}
     </div>
+    <Preview slug={entry.slug} label={[entry.organization, entry.title].filter(Boolean).join(' · ')} />
     <div className="experience-meta"><span className="experience-date">{entry.date}</span><span className="experience-location">{entry.location}</span></div>
   </article>;
 }

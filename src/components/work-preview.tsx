@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { ArrowLeft, ArrowRight, ArrowUpRight, ArrowsOutSimple, Pause, Play, X } from '@phosphor-icons/react';
 import { useReducedMotion } from 'motion/react';
 import dynamic from 'next/dynamic';
-import { WorkStudio } from './work-studio';
+import { WorkFilm, WorkStudio } from './work-studio';
 import { studies, work, type Study } from '@/content/work-studies';
 
 const ProductDemo = dynamic(() => import('./product-demo'), {
@@ -13,7 +13,7 @@ const ProductDemo = dynamic(() => import('./product-demo'), {
 
 const Gallery = createContext<{open: (slug: Study) => void, active: boolean}>({open: () => {}, active: false});
 
-type Drawing = Exclude<Study, 'bigback'>;
+type Drawing = Exclude<Study, 'bigback' | 'orena'>;
 
 function OrenaFilm() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -178,14 +178,11 @@ function BigBackFilm() {
 }
 
 export function Preview({ slug, label }: { slug: string; label: string }) {
-  const { open } = useContext(Gallery);
+  const { active, open } = useContext(Gallery);
   if (!Object.hasOwn(studies, slug)) return null;
   if (slug === 'bigback') return <BigBackFilm/>;
   if (slug === 'orena') return <OrenaFilm/>;
-  return <button type="button" className="study-link" aria-haspopup="dialog"
-    aria-label={'View work at ' + label} onClick={() => open(slug as Drawing)}>
-    View work <ArrowsOutSimple size={14}/>
-  </button>;
+  return <WorkFilm slug={slug as Drawing} label={label} active={active} onOpen={() => open(slug as Drawing)}/>;
 }
 
 export function WorkGallery({ children }: { children: ReactNode }) {

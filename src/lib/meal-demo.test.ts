@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import test from 'node:test';
+import sharp from 'sharp';
 import assert from 'node:assert/strict';
 import { mealScore, rankMeal, tiers } from './meal-demo';
 import { studies, work } from '../content/work-studies';
@@ -8,14 +9,23 @@ import { scenes } from './work-art';
 
 test('every portfolio item has a distinct preview and story', () => {
   assert.deepEqual(work.map(w=>w.slug).sort(),Object.keys(studies).sort());
-  for (const slug of Object.keys(scenes)) {
-    assert.ok(existsSync('public/images/studies/'+slug+'.jpg'), slug+' needs a fallback image');
-  }
   const animations = { ...scenes, orena: createOrenaMotion };
   assert.ok(existsSync('public/logos/orena.svg'));
   assert.deepEqual(Object.keys(animations).sort(),Object.keys(studies).filter(slug=>slug!=='bigback').sort());
   assert.equal(new Set(Object.values(animations)).size, work.length-1);
   assert.ok(existsSync('public/images/demos/bigback-opening.mp4'));
+});
+
+test('each internship has an infinite loop and a matching reduced-motion still', async () => {
+  for (const slug of Object.keys(scenes)) {
+    const base = 'public/images/studies/' + slug;
+    const gif = await sharp(base + '.gif', { animated: true }).metadata();
+    const still = await sharp(base + '.jpg').metadata();
+    assert.equal(gif.loop, 0, slug);
+    assert.ok((gif.pages ?? 0) > 1, slug);
+    assert.deepEqual([gif.width, gif.pageHeight], [still.width, still.height], slug);
+  }
+  assert.ok(existsSync('public/images/studies/tablet.webp'));
 });
 
 test('comparisons start with the middle meal and find all four insertion positions', () => {
