@@ -7,7 +7,7 @@ import { constrainPostcard } from '@/lib/footer-postcards';
 const rotations = [-8, 6, -5, 8];
 type Point = { x: number; y: number };
 type Placement = Point & { moved: boolean };
-type Drag = { index: number; pointer: number; origin: Point; start: Point; next: Point; moved: boolean; last: Point; time: number; tilt: number };
+type Drag = { index: number; pointer: number; origin: Point; start: Point; next: Point; moved: boolean; last: Point; time: number; tilt: number; velocity: Point };
 
 export function FooterPostcards({ children }: { children: ReactNode }) {
   const frame = useRef<HTMLDivElement>(null);
@@ -16,6 +16,35 @@ export function FooterPostcards({ children }: { children: ReactNode }) {
   const drag = useRef<Drag | null>(null);
   const animationFrame = useRef<number | null>(null);
   const topLayer = useRef(0);
+
+  function stopMotion() {
+    if (animationFrame.current !== null) cancelAnimationFrame(animationFrame.current);
+    animationFrame.current = null;
+  }
+
+  // Keep the actual tilted footprint inside the frame, even during a fast throw.
+  function coast(index: number, velocity: Point) {
+    let previous = performance.now();
+    function tick(now: number) {
+      animationFrame.current = null;
+      const board = frame.current;
+      if (!board || drag.current || document.hidden) return;
+      const dt = Math.min(32, Math.max(0, now - previous));
+      previous = now;
+      const saved = placements.current[index];
+      const target = {
+        x: saved.x * board.clientWidth + velocity.x * dt,
+        y: saved.y * board.clientHeight + velocity.y * dt,
+      };
+      const actual = place(index, target, true);
+      if (!actual) return;
+      const friction = Math.exp(-dt / 105);
+      velocity.x *= friction * (target.x === actual.x ? 1 : -.34);
+      velocity.y *= friction * (target.y === actual.y ? 1 : -.34);
+      if (Math.hypot(velocity.x,velocity.y) > .025) animationFrame.current = requestAnimationFrame(tick);
+    }
+    animationFrame.current = requestAnimationFrame(tick);
+  }
   const [images, setImages] = useState(() => artworks.map((_, index) => index));
   const instructions = useId();
 
@@ -47,6 +76,7 @@ export function FooterPostcards({ children }: { children: ReactNode }) {
     const next = constrainPostcard(point, { width: board.clientWidth, height: board.clientHeight }, { width: card.offsetWidth * 1.045, height: card.offsetHeight * 1.045 }, Math.abs(rotations[index]) + 6);
     placements.current[index] = { x: next.x / board.clientWidth, y: next.y / board.clientHeight, moved };
     card.style.transform = `translate3d(${next.x - card.offsetWidth / 2}px, ${next.y - card.offsetHeight / 2}px, 0)`;
+    return next;
   }
 
   useLayoutEffect(() => {
@@ -103,13 +133,14 @@ export function FooterPostcards({ children }: { children: ReactNode }) {
     const position = placements.current[index];
     if (!position) return;
     event.preventDefault();
+    stopMotion();
     event.currentTarget.focus({ preventScroll: true });
     event.currentTarget.setPointerCapture(event.pointerId);
     event.currentTarget.style.zIndex = String(++topLayer.current);
     event.currentTarget.dataset.dragging = 'true';
     const origin = { x: position.x * board.clientWidth, y: position.y * board.clientHeight };
     const start = { x: event.pageX, y: event.pageY };
-    drag.current = { index, pointer: event.pointerId, origin, start, next: origin, moved: position.moved, last: start, time: event.timeStamp, tilt: 0 };
+    drag.current = { index, pointer: event.pointerId, origin, start, next: origin, moved: position.moved, last: start, time: event.timeStamp, tilt: 0, velocity: { x: 0, y: 0 } };
   }
 
   function move(event: PointerEvent<HTMLButtonElement>) {
@@ -118,6 +149,10 @@ export function FooterPostcards({ children }: { children: ReactNode }) {
     current.next = { x: current.origin.x + event.pageX - current.start.x, y: current.origin.y + event.pageY - current.start.y };
     const elapsed = Math.max(8, event.timeStamp - current.time);
     current.tilt = Math.max(-6, Math.min(6, (event.pageX - current.last.x) / elapsed * 3));
+    for (const axis of ['x','y'] as const) {
+      const delta = (axis === 'x' ? event.pageX : event.pageY) - current.last[axis];
+      current.velocity[axis] = .35 * current.velocity[axis] + .65 * Math.max(-1.5,Math.min(1.5,delta / elapsed));
+    }
     current.last = { x: event.pageX, y: event.pageY };
     current.time = event.timeStamp;
     if (event.pageX !== current.start.x || event.pageY !== current.start.y) current.moved = true;
@@ -134,10 +169,13 @@ export function FooterPostcards({ children }: { children: ReactNode }) {
   function end(event: PointerEvent<HTMLButtonElement>) {
     const current = drag.current;
     if (!current || current.pointer !== event.pointerId) return;
-    if (animationFrame.current !== null) cancelAnimationFrame(animationFrame.current);
-    animationFrame.current = null;
+    stopMotion();
     place(current.index, current.next, current.moved);
     drag.current = null;
+    if (event.type === 'pointerup' && event.timeStamp - current.time < 65 &&
+        Math.hypot(current.velocity.x,current.velocity.y) > .24 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      coast(current.index, current.velocity);
+    }
     event.currentTarget.dataset.dragging = 'false';
     event.currentTarget.style.setProperty('--postcard-tilt', '0deg');
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
@@ -150,6 +188,7 @@ export function FooterPostcards({ children }: { children: ReactNode }) {
     const board = frame.current!;
     const saved = placements.current[index];
     if (!saved) return;
+    stopMotion();
     const delta = offsets[event.key];
     const step = event.shiftKey ? 30 : 10;
     const point = event.key === 'Home' ? initial(index) : { x: saved.x * board.clientWidth + delta.x * step, y: saved.y * board.clientHeight + delta.y * step };
