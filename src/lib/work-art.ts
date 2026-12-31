@@ -36,35 +36,6 @@ function grid(c: Pen, step: number, color: string) {
   }
 }
 
-const invitation: Scene = (c, t, x, y) => {
-  paper(c, fade(c, '#393939', '#0a0a0a'));
-  c.translate(180, 120);
-  c.strokeStyle = '#ffffff36';
-  for (let i = 0; i < 20; i++) {
-    c.beginPath();
-    c.ellipse(0, 0, 188, 78, -.64 + i * .038 + sin(t) * .06, 0, tau);
-    c.stroke();
-  }
-  c.translate(x * 45, y * 34 + 5 * sin(t * 2));
-  c.rotate(-.19 + x * .24 + .045 * cos(t * 2));
-  box(c, '#0006', -104, -50, 214, 118, 9);
-  box(c, fade(c, '#fffef9', '#cccac3', -58, 58), -107, -58, 214, 116, 8);
-  for (const side of [-1, 1]) oval(c, '#1c1c1c', 51, 58 * side, 9);
-  for (let i = -42; i < 45; i += 8) box(c, '#777', 50, i, 1, 4);
-  for (let i = -40; i < 40; i += 5) box(c, '#131313', 65, i, 28, i % 3 ? 2 : 4);
-  c.translate(-28, 0);
-  c.lineWidth = 6;
-  c.strokeStyle = '#121212';
-  for (let i = 0; i < 2; i++) {
-    c.rotate(PI);
-    c.beginPath();
-    c.arc(0, 0, 36, .1, PI - .1);
-    c.arc(0, 0, 25, PI - .144, .144, true);
-    c.stroke();
-  }
-};
-
-
 const mail: Scene = (c, t, x, y) => {
   paper(c, fade(c, '#162d91', '#4386ff'));
   grid(c, 24, '#ffffff18');
@@ -183,7 +154,7 @@ const streams: Scene = (c, t, x, y) => {
   }
 };
 
-export const scenes: Record<Exclude<Study, "bigback">, Scene> = {
-  orena: invitation, microsoft: mail, remmie: vision,
+export const scenes: Record<Exclude<Study, "bigback" | "orena">, Scene> = {
+  microsoft: mail, remmie: vision,
   'bmc-helix': helix, bmc: search, 'rbc-data-scientist': outlier, 'rbc-data-engineer': streams,
 };

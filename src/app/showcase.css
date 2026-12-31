@@ -141,6 +141,7 @@ nav.study-tools {border-top:1px solid var(--line); font-size:14px; font-variant-
 }
 .film-frame { position:relative;grid-area:art;align-self:start }
 .film-frame .study-preview {background:#000}
+.film-frame [data-art=orena] {background:#010101 url(/logos/orena.svg) center/60% auto no-repeat}
 .film-frame video {width:100%;height:100%;display:block;object-fit:contain;pointer-events:none}
 .film-toggle {
   position:absolute;left:14px;bottom:21px;display:grid;place-items:center;
@@ -170,7 +171,7 @@ nav.study-tools {border-top:1px solid var(--line); font-size:14px; font-variant-
   .experience-logo:is(:hover,:focus-visible) .company-mark {scale:1.13}
   .company-mark img+img {display:block}
   .company-mark img {animation-duration:7.8s;animation-delay:var(--delay,0s);animation-iteration-count:infinite;animation-timing-function:cubic-bezier(.42,0,.22,1)}
-  [data-mark=microsoft] img {animation-name:tile-fold}
+  [data-mark=microsoft] img {animation-name:tile-fold;animation-duration:5.2s}
   [data-mark=microsoft] img:nth-child(1) {clip-path:inset(0 50% 50% 0);transform-origin:24% 24%}
   [data-mark=microsoft] img:nth-child(2) {clip-path:inset(0 0 50% 50%);transform-origin:76% 24%;animation-delay:.09s}
   [data-mark=microsoft] img:nth-child(3) {clip-path:inset(50% 50% 0 0);transform-origin:24% 76%;animation-delay:.27s}
@@ -186,9 +187,9 @@ nav.study-tools {border-top:1px solid var(--line); font-size:14px; font-variant-
   html:has(.study-modal[open]) :is(.company-mark,.company-mark img,.company-mark:after) {animation-play-state:paused}
 }
 @keyframes tile-fold {
-  0%,14%,100% {transform:none}
-  5% {transform:perspective(70px) translateY(-3px) rotateY(68deg) scale(.89)}
-  10% {transform:perspective(70px) translateY(.6px) rotateY(-12deg) scale(1.04)}
+  0%,21%,100% {transform:none}
+  7.5% {transform:perspective(70px) translateY(-3px) rotateY(68deg) scale(.89)}
+  15% {transform:perspective(70px) translateY(.6px) rotateY(-12deg) scale(1.04)}
 }
 @keyframes orbit-dot {0% {transform:rotate(0)} 15%,100% {transform:rotate(360deg)}}
 @keyframes ring-pulse {0%,16%,100% {scale:1} 6% {scale:.86} 12% {scale:1.04}}

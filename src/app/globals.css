@@ -370,3 +370,7 @@ body{font-size:18px;line-height:1.65}
   .portfolio-avatar .bot-panel{bottom:98px}
   .portfolio-avatar .bot-thought{bottom:99px}
 }
+
+.site-footer .footer-bottom {flex-direction:column;gap:12px;padding-top:16px}
+.footer-bottom .hero-socials {margin-top:0}
+.footer-bottom .hero-socials a:is(:hover,:focus-visible) {color:var(--ink);background:#ffffff12;border-color:var(--line)}

@@ -4,7 +4,7 @@ export const studies = {
   orena: {
     title: 'Getting people together',
     story: 'I’m building Orena to help people plan events with an AI agent. The part I care about is what happens between “we should meet up” and a plan everyone can put on their calendar.',
-    gesture: 'Pull the invitation',
+    gesture: 'Move the particles',
   },
   bigback: {
     title: 'Where would your friends eat?',

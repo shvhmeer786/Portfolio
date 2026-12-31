@@ -5,6 +5,7 @@ import { Reveal } from './reveal';
 import { FooterWidgetStack } from './footer-widget-stack';
 import { FooterWordmark } from './footer-wordmark';
 import { FooterPostcards } from './footer-postcards';
+import { SocialLinks } from './social-links';
 import { FooterGreeting } from './footer-greeting';
 
 export function Footer() {
@@ -17,6 +18,6 @@ export function Footer() {
     </Reveal>
     <div className="footer-art-space"><span>Drag to rearrange</span></div>
     <Reveal className="footer-signature"><FooterWordmark /><div className="signature-caption"><span>{profile.focus}</span></div></Reveal></FooterPostcards>
-    <div className="footer-bottom"><span>© {new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric' }).format(new Date())} Shahmeer Ali</span></div>
+    <div className="footer-bottom"><SocialLinks /><span>© {new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric' }).format(new Date())} Shahmeer Ali</span></div>
   </div></footer>;
 }

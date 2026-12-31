@@ -3,12 +3,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mealScore, rankMeal, tiers } from './meal-demo';
 import { studies, work } from '../content/work-studies';
+import { createOrenaMotion } from './orena-motion';
 import { scenes } from './work-art';
 
 test('every portfolio item has a distinct preview and story', () => {
   assert.deepEqual(work.map(w=>w.slug).sort(),Object.keys(studies).sort());
-  assert.deepEqual(Object.keys(scenes).sort(),Object.keys(studies).filter(slug=>slug!=='bigback').sort());
-  assert.equal(new Set(Object.values(scenes)).size, work.length-1);
+  const animations = { ...scenes, orena: createOrenaMotion };
+  assert.ok(existsSync('public/logos/orena.svg'));
+  assert.deepEqual(Object.keys(animations).sort(),Object.keys(studies).filter(slug=>slug!=='bigback').sort());
+  assert.equal(new Set(Object.values(animations)).size, work.length-1);
   assert.ok(existsSync('public/images/demos/bigback-opening.mp4'));
 });
 
