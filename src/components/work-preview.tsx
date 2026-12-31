@@ -50,6 +50,8 @@ function Artwork({ slug, large = false }: { slug: Drawing; large?: boolean }) {
         x += vx * dt;
         y += vy * dt;
       }
+      if (large && !reduced.matches) canvas.style.transform =
+        'perspective(700px) rotateX('+(-y*6)+'deg) rotateY('+(x*8)+'deg)';
       ctx.save();
       ctx.scale(canvas.width / 360, canvas.height / 240);
       draw(ctx, time, x, y, hover);
@@ -67,7 +69,7 @@ function Artwork({ slug, large = false }: { slug: Drawing; large?: boolean }) {
     function point(e: PointerEvent) {
       if (!large && (reduced.matches || paused.current || e.pointerType === 'touch')) return;
       const b = canvas.getBoundingClientRect();
-      hover = !reduced.matches && !large;
+      hover = large || !reduced.matches;
       tx = Math.max(-1, Math.min(1, 2*(e.clientX-b.left)/b.width - 1));
       ty = Math.max(-1, Math.min(1, 2*(e.clientY-b.top)/b.height - 1));
       play();
@@ -81,6 +83,7 @@ function Artwork({ slug, large = false }: { slug: Drawing; large?: boolean }) {
     function key(e: KeyboardEvent) {
       if (!large || !['ArrowUp','ArrowDown','Home'].includes(e.key)) return;
       e.preventDefault();
+      hover = e.key !== 'Home';
       tx = ty = e.key === 'Home' ? 0 : Math.max(-1, Math.min(1, tx + (e.key === 'ArrowUp' ? .25 : -.25)));
       play();
     }
@@ -147,7 +150,7 @@ function Artwork({ slug, large = false }: { slug: Drawing; large?: boolean }) {
   </div>;
   return <>{artwork}
     <div className="study-instruction">
-      <span>{studies[slug].gesture} · Drag or use ↑ ↓</span>
+      <span>{studies[slug].gesture} · Drag or ↑ ↓</span>
       {!reducedMotion && <button onClick={toggle}>{still ? 'Play' : 'Pause'}</button>}
     </div>
   </>;
@@ -249,13 +252,15 @@ export function WorkGallery({ children }: { children: ReactNode }) {
           <button onClick={() => dialog.current?.close()} aria-label="Close preview"><X size={20}/></button>
         </header>
         <div className="study-body" key={slug}>
-          <div className="study-stage">
+          <div className="study-stage" data-app={product?slug:undefined}>
             {product ? <ProductDemo product={slug}/> : <Artwork slug={slug} large/>}
           </div>
           <div className="study-notes">
             <p>{entry.title || 'Interactive demo'}</p>
             <h2 id="study-title">{studies[slug].title}</h2>
             <p>{studies[slug].story}</p>
+            {product && <p className="demo-note">{slug==='orena'?'Try changing Rowan’s colour in Agent or editing the date in Details.':'Pick a rating on the phone to try your own comparisons.'}</p>}
+            {product && <p className="demo-disclaimer">{slug==='orena'?'Sample event · No invites sent':'Sample meals · Nothing is posted'}</p>}
             <a href={entry.href} target="_blank" rel="noopener noreferrer" className="text-link">Visit {entry.organization}<ArrowUpRight size={16}/></a>
           </div>
         </div>

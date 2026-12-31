@@ -2,7 +2,7 @@ import type { Study } from '../content/work-studies';
 
 type Pen = CanvasRenderingContext2D;
 type Paint = string | CanvasGradient;
-type Scene = (c: Pen, time: number, x: number, y: number) => void;
+type Scene = (c: Pen, time: number, x: number, y: number, interacting: boolean) => void;
 const { sin, cos, PI } = Math;
 const tau = PI * 2;
 
@@ -24,137 +24,238 @@ function oval(c: Pen, color: Paint, x: number, y: number, rx: number, ry = rx) {
   c.ellipse(x, y, rx, ry, 0, 0, tau);
   c.fill();
 }
-function path(c: Pen, color: Paint, d: string) {
-  c.fillStyle = color;
-  c.fill(new Path2D(d));
-}
-function paper(c: Pen, color: Paint) { box(c, color, 0, 0, 360, 240); }
-function grid(c: Pen, step: number, color: string) {
-  for (let i = 0; i < 360; i += step) {
-    box(c, color, i, 0, .7, 240);
-    box(c, color, 0, i, 360, .7);
-  }
-}
-
-const mail: Scene = (c, t, x, y) => {
-  paper(c, fade(c, '#162d91', '#4386ff'));
-  grid(c, 24, '#ffffff18');
-  c.translate(180, 125);
-  c.rotate(-.09 + .07 * x);
-  path(c, '#a4caff', 'M-93 -35 L-8 -96 Q0 -101 8 -96 L93 -35 V71 H-93Z');
-  c.save();
-  c.translate(0, y * 20 + 7 * sin(t * 2));
-  box(c, '#fffcf6', -75, -76, 150, 110, 5);
-  ['#f35325','#81bc06','#05a6f0','#ffba08'].forEach((color,i)=>box(c,color,-60 + i%2*11,-61 + Math.floor(i/2)*11,10,10));
-  for (let i = 0; i < 3; i++) box(c, '#95a7cc', -59, -28 + i * 10, i === 2 ? 68 : 116, 4, 2);
-  c.restore();
-  path(c, '#71b3ff', 'M-93 -35L0 21L93 -35V71H-93Z');
-  path(c, fade(c, '#def5ff', '#91bfff', 14, 72), 'M-93 71L-6 10Q0 6 6 10L93 71Z');
-  const scan = 56 * sin(t * 1.9) + x * 66;
-  box(c, '#87ffff36', scan - 18, -108, 36, 201);
-  box(c, '#ecffff', scan, -108, 2, 201);
-  oval(c, '#fff', scan, 0, 4);
-};
-
-// A tiny landscape acts as a resolution comparison, with no patient imagery.
-const vision: Scene = (c, t, x, y) => {
-  const edge = 180 + sin(t * 1.7) * 48 + x * 115;
-  paper(c, fade(c, '#6cc4dc', '#fff3ca', 0, 145));
-  oval(c, '#fff6c2', 218, 80 + 14 * y, 40);
-  path(c, '#478f90', 'M0 127L40 112L83 60L94 65L139 28L205 116L248 86L311 120L360 74V240H0Z');
-  path(c, '#fff7e1', 'M80 64L139 28L177 79L146 61L140 80L124 54L106 71L108 60Z');
-  path(c, '#145a55', 'M0 96Q46 90 133 155Q205 92 256 129L360 75V240H0Z');
-  path(c, '#98b841', 'M0 135Q58 117 165 166Q260 199 360 126V240H0Z');
-  path(c, '#0e453e', 'M0 227 Q136 191 213 161Q273 139 360 148V240H0Z');
-  c.save();
+type Point = [number, number];
+function line(c: Pen, color: Paint, points: Point[], width=1) {
   c.beginPath();
-  c.rect(0, 0, edge, 240);
-  c.clip();
-  c.imageSmoothingEnabled = false;
-  // Downsample in the corner of a separate cached buffer.
-  const tiny = pixelBuffer ??= document.createElement('canvas');
-  const p = tiny.getContext('2d')!;
-  p.drawImage(c.canvas, 0, 0, 30, 20);
-  c.drawImage(tiny, 0, 0, 30, 20, 0, 0, 360, 240);
+  for(const [x,y] of points) c.lineTo(x,y);
+  c.strokeStyle=color;
+  c.lineWidth=width;
+  c.stroke();
+}
+function text(c: Pen, value:string, x:number, y:number, color='#fff', size=12, align:CanvasTextAlign='left', weight=500) {
+  c.font=weight+' '+size+'px Geist, system-ui, sans-serif';
+  c.textAlign=align;
+  c.fillStyle=color;
+  c.fillText(value,x,y);
+}
+function halo(c:Pen, x:number, y:number, radius:number, color:string) {
+  const g=c.createRadialGradient(x,y,0,x,y,radius);
+  g.addColorStop(0,color);
+  g.addColorStop(1,'transparent');
+  oval(c,g,x,y,radius);
+}
+function surface(c:Pen, top:string, bottom:string, title:string, label:string) {
+  box(c,fade(c,top,bottom),0,0,360,240);
+  for(let x=4;x<360;x+=12) for(let y=8;y<240;y+=12) oval(c,'#ffffff20',x,y,.65);
+  box(c,'#04081540',0,0,360,36);
+  text(c,title,14,23,'#fff',12);
+  text(c,label,346,23,'#ffffffce',11,'right');
+}
+function caption(c:Pen,left:string,right:string,color:string) {
+  box(c,'#0002',0,202,360,38);
+  text(c,left,14,226,'#ffffffea',12);
+  text(c,right,346,226,color,13,'right',600);
+}
+const clamp=(v:number)=>Math.min(1,Math.max(0,v));
+
+// Each scene has an idle sweep and a continuous inspection position.
+const mail: Scene = (c,t,x,y,active)=>{
+  surface(c,'#205acf','#071e55','Intent tagging','Sample email');
+  const rows = [
+    ['Sender','Executive identity','Impersonation'],
+    ['Subject','Updated payment details','Payment change'],
+    ['Timing','Immediate review requested','Urgency'],
+  ];
+  const f=clamp(.5+(active?y*.84:.49*sin(t*1.2)));
+  const index=Math.min(2,Math.floor(f*3));
+  const scan=77+84*f;
+  halo(c,182,scan,148,'#52c8ff88');
+  c.save();
+  c.translate(x*6,3*sin(t*1.6));
+  c.transform(1,x*.028,-y*.04,1,0,0);
+  for(let i=2;i>0;i--) {
+    c.save();c.translate(179,120);c.rotate(-.055*i-x*i*.038);
+    box(c,i===2?'#5d91ef':'#aecfff',-133,-64,266,128,10);c.restore();
+  }
+  box(c,'#f9fcff',41,51,278,131,10);
+  box(c,'#e5eefc',41,51,278,28,10);
+  box(c,'#e5eefc',41,69,278,10);
+  text(c,'Message analysis',54,69,'#173265',11);
+  for(let i=0;i<3;i++){
+    const h=99+i*27;
+    if(i===index) box(c,'#c7f2ff',48,h-16,263,23,5);
+    text(c,rows[i][0],55,h,'#637896',11);
+    text(c,rows[i][1],116,h,'#10284a',12);
+  }
+  box(c,fade(c,'#00bfff00','#00bfff55',scan-13,scan),41,scan-13,278,13);
+  line(c,'#039fdf',[[40,scan],[320,scan]],1.5);
+  oval(c,'#fff',41,scan,4);
   c.restore();
-  box(c, '#fff', edge - 1, 0, 2, 240);
-  oval(c, '#fff', edge, 120, 12);
-  path(c, '#185c52', `M${edge-8} 120l5 -4v8Z M${edge+8} 120l-5 -4v8Z`);
-};
-let pixelBuffer: HTMLCanvasElement | undefined;
-
-const helix: Scene = (c, t, x, y) => {
-  paper(c, fade(c, '#ffad70', '#fa5428'));
-  c.translate(180, 120);
-  c.rotate(-.36 + y * .26);
-  const beads = [];
-  for (let i = -12; i <= 12; i++) {
-    const a = t * 1.65 + i * .34 + x * 3;
-    const h = cos(a) * 64;
-    box(c, '#84231585', i * 11, -Math.abs(h), 2, 2 * Math.abs(h));
-    for (const s of [1, -1]) beads.push({ x: i * 11, y: s * h, z: s * sin(a), light: s > 0 });
-  }
-  for (const b of beads.sort((a,b)=>a.z-b.z)) {
-    const r = 8 + 3 * b.z;
-    oval(c, b.light ? '#fff3d4' : '#4a1a1a', b.x, b.y, r);
-    oval(c, b.light ? '#fff' : '#ff957598', b.x - r*.25, b.y - r*.32, r*.34);
-  }
+  caption(c,'Predicted intent',rows[index][2],'#96eeff');
 };
 
-const search: Scene = (c, t, x, y) => {
-  paper(c, '#f2c9a3');
-  grid(c, 18, '#ad714430');
-  c.translate(180, 199);
-  for (let i = -2; i <= 2; i++) {
-    c.save();
-    c.rotate(i * (.22 + .045 * sin(t * 1.75) - y * .08) + x * .28);
-    c.translate(i * 17, i === 0 ? -18 - 7 * cos(t * 2) : 0);
-    box(c, '#66321438', -50, -134, 108, 149, 6);
-    box(c, ['#924129','#ff7236','#fff9ec','#ff7236','#924129'][i+2], -54, -138, 108, 149, 6);
-    box(c, '#311805', -41, -119, 39, 7, 2);
-    if (i === 0) box(c, '#ffc33d', -43, -81, 86, 15);
-    for (let n = 0; n < 7; n++) box(c, '#472318a6', -39, -101 + 13*n, n%3 ? 77 : 53, 3, 1);
+// Project a rotated 3D coordinate into the canvas with a finite camera distance.
+function project(x:number,y:number,z:number,yaw:number,pitch:number,ox:number,oy:number) {
+  const u=x*cos(yaw)-z*sin(yaw), d=x*sin(yaw)+z*cos(yaw);
+  const depth=d*cos(pitch)-y*sin(pitch), scale=520/(520-depth);
+  return {x:ox+scale*u,y:oy+scale*(y*cos(pitch)+d*sin(pitch)),depth,scale};
+}
+function slab(c:Pen,x:number,y:number,w:number,h:number,color:string,side:string,angle:number) {
+  c.save();c.translate(x,y);c.scale(1,.51);c.rotate(angle);
+  for(let i=5;i>=0;i--) box(c,i?side:color,-w/2+sin(angle)*i*2,-h/2+cos(angle)*i*2,w,h,8);
+  c.restore();
+}
+const vision:Scene=(c,t,x,y,active)=>{
+  surface(c,'#673710','#23130d','On-device CNN','Quantization');
+  const f=clamp(.5+(active?x*.6:.5*sin(t*1.23)));
+  const angle=.68+.23*y+.07*sin(.75*t);
+  halo(c,106,127,126,'#ffab4080');
+  // Four bytes collapse into the single 8-bit layer.
+  for(let i=0;i<4;i++){
+    const h=142-i*(26-25*f);
+    slab(c,102,h,103,103,i===3?'#ffcb66':'#f89f33','#a94e16',angle);
+    c.save();c.translate(102,h);c.scale(1,.51);c.rotate(angle);
+    for(let j=-3;j<=3;j++)for(let k=-3;k<=3;k++){
+      const v=.5+.5*sin(j+k+t*3);
+      box(c,v>.54?'#fff2bb':'#b95610',j*12-4,k*12-4,8,8,1.6);
+    }
     c.restore();
   }
-};
-
-const outlier: Scene = (c, t, x, y) => {
-  paper(c, fade(c, '#091b47', '#063e85'));
-  grid(c, 30, '#d0deff21');
-  const u = 264 + 66*x + 11*sin(t), v = 62 + 51*y + 6*cos(t * 2);
-  for (let i = 0; i < 190; i++) {
-    const a = i * 2.4 + .06 * t, r = Math.pow(i/190, .78);
-    const px = 143 + 110*r*cos(a), py = 128 + 69*r*sin(a) + .16*(px - 143);
-    const d = Math.hypot(px-u,py-v);
-    if (d > 22) oval(c, i%4 ? '#a9dcff' : '#6099f3', px, py, 1.4 + i%4 * .55);
+  text(c,'Inference time',194,79,'#ffdfba',13);
+  for(let i=0;i<2;i++){
+    const h=104+i*43;
+    text(c,i?'INT8':'Baseline',194,h,'#fff');
+    text(c,i?'40%':'100%',341,h,'#fff',12,'right');
+    box(c,'#ffffff21',194,h+9,147,8,4);
+    box(c,i?'#ffb92d':'#ffeed7',194,h+9,i?58.8:147,8,4);
   }
-  c.translate(u, v);
-  c.strokeStyle = '#ffe151';
-  c.lineWidth = 2;
-  c.beginPath();
-  c.arc(0, 0, 17 + 4*sin(t * 3), 0, tau);
-  c.stroke();
-  oval(c, '#ffe151', 0, 0, 7);
-  for(let i=0;i<4;i++){c.rotate(PI/2);box(c,'#ffe151',23,-.75,13,1.5);}
+  caption(c,'Accuracy loss < 1 point','60% lower latency','#ffca61');
 };
 
-const streams: Scene = (c, t, x, y) => {
-  paper(c, fade(c, '#bedcff', '#f9f5e0'));
-  for (let i = -4; i <= 4; i++) {
-    const height = (u: number) => 120 + i*17 + (47 + y*30)*sin(u/65 + i*.29 - .6*t + x*1.7);
-    c.beginPath();
-    for(let u=-5;u<366;u+=2) c.lineTo(u,height(u));
-    c.lineWidth = 10;
-    c.strokeStyle = i === 0 ? '#ffb800' : i%2 ? '#1557b8' : '#002e72';
-    c.stroke();
-    for(let j=0;j<3;j++) {
-      const u = ((i+4)*71 + j*130 + t*81)%390 - 15;
-      oval(c, '#fffefa', u, height(u), 4);
+const schema:Scene=(c,t,x,y,active)=>{
+  surface(c,'#8f331c','#311310','Schema generation','Sample metadata');
+  const fields=[['Incident ID','id','integer'],['Created on','created_at','date'],['Assigned to','owner','string']];
+  const focus = Math.min(2,Math.floor(3*clamp(.5+(active?.85*y:.49*sin(1.25*t)))));
+  halo(c,183,115,125,'#ff633875');
+  const dx=x*9;
+  box(c,'#150e0ce0',189+dx,50,151,138,10);
+  text(c,'{  incident',200+dx,71,'#ffb98c',13);
+  text(c,'}',200+dx,179,'#ffb98c',13);
+  for(let i=0;i<3;i++){
+    const hot=i===focus;
+    const v=94+i*30, u=76+i*45+(i-1)*y*4;
+    const start=115-dx,end=194+dx;
+    const points:Point[]=[];
+    for(let j=0;j<=30;j++){
+      const a=j/30;
+      points.push([start+a*(end-start),u+(v-u)*a*a*(3-2*a)]);
     }
+    line(c,hot?'#ffc291':'#ffffff52',points,hot?2:1);
+    const p=points[Math.floor((t*.88+i*.33)%1*30)];
+    oval(c,hot?'#fff4b6':'#ffc096',...p,hot?4:2.5);
+    c.save();c.translate(68-dx,u);c.rotate((i-1)*.06+x*.04);
+    box(c,'#300c02a0',-50,-11,102,31,7);
+    box(c,hot?'#fff8e9':'#eaa07e',-50,-15,102,31,7);
+    text(c,fields[i][0],0,5,'#491c14',12,'center');
+    c.restore();
+    if(hot) box(c,'#ff844138',195+dx,v-12,139,24,5);
+    text(c,fields[i][1],201+dx,v+4,hot?'#fff':'#ffd9c9',12);
+    text(c,fields[i][2],327+dx,v+4,hot?'#ffb47c':'#d39d85',11,'right');
   }
+  caption(c,'Validated field',fields[focus][0]+' → '+fields[focus][1],'#ffbc8b');
 };
 
-export const scenes: Record<Exclude<Study, "bigback" | "orena">, Scene> = {
-  microsoft: mail, remmie: vision,
-  'bmc-helix': helix, bmc: search, 'rbc-data-scientist': outlier, 'rbc-data-engineer': streams,
+const search:Scene=(c,t,x,y,active)=>{
+  const docs=[['Password reset','Account recovery','Send a reset link'],['Slow network','Connectivity','Check the gateway'],['Disk space','Storage','Archive old logs']];
+  const i=Math.min(2,Math.floor(3*clamp(.5+(active?.62*x:.49*sin(.89*t)))));
+  surface(c,'#452222','#1e1519','FAISS retrieval','Sample query');
+  const yaw=.24*sin(t*.7)+x*.35;
+  const clouds=docs.map((_,j)=>[[-75,-18,3],[0,23,15],[75,-18,-8]][j]);
+  const dots=clouds.flatMap(([cx,cy,cz],j)=>Array.from({length:52},(_,k)=>{
+    const a=k*2.4,r=30*Math.sqrt(k/52);
+    return {...project(cx+r*cos(a),cy+r*sin(a),cz+18*sin(k*6.7+t*.28),yaw,y*.5,180,121),j};
+  })).sort((a,b)=>a.depth-b.depth);
+  const [cx,cy,cz]=clouds[i];
+  const center=project(cx,cy,cz,yaw,y*.5,180,121);
+  halo(c,center.x,center.y,84,'#fb5a2277');
+  line(c,'#ffb38a',[[180,72],[center.x,center.y]],1.1);
+  for(const d of dots){
+    oval(c,d.j===i?'#ffc59e':'#b8857366',d.x,d.y,2.1*d.scale);
+  }
+  oval(c,'#ff5a16',center.x,center.y,7);
+  oval(c,'#fff',center.x,center.y,3);
+  box(c,'#fff6ee',104,46,152,27,13);
+  text(c,docs[i][0],180,64,'#441e19',12,'center');
+  caption(c,docs[i][1],docs[i][2],'#ffb27f');
+};
+
+const outlier:Scene=(c,t,x,y,active)=>{
+  surface(c,'#002969','#071839','IFRS 9 · Outlier detection','Sample records');
+  const yaw=-.36+.3*x+.08*sin(t*.8),pitch=.44+.12*y;
+  const pos=(u:number,v:number,z:number):Point=>{
+    const p=project(u,v,z,yaw,pitch,173,152);
+    return [p.x,p.y];
+  };
+  const value=clamp(.5+(active?-y*.78:.49*cos(t*1.4)));
+  const flagged=value>.55;
+  for(let i=-4;i<=4;i++){
+    line(c,'#90c9ff40',[pos(i*29,0,-56),pos(i*29,0,56)]);
+    line(c,'#90c9ff40',[pos(-116,0,i*14),pos(116,0,i*14)]);
+  }
+  for(let z=-4;z<=4;z++)for(let u=-8;u<=8;u++){
+    if(z===1&&u===2) continue;
+    const h=6+26*Math.exp(-(u*u+z*z)/22)+6*sin(u*z+z*8+t*.55);
+    const p=pos(u*14.5,-h,z*14);
+    line(c,'#74b9ff60',[pos(u*14.5,0,z*14),p],1);
+    oval(c,'#87c9ff',...p,2.1);
+  }
+  const p=pos(29,-29-value*74,14);
+  const accent=flagged?'#ffd94f':'#7affde';
+  line(c,accent,[pos(29,0,14),p],2);
+  halo(c,...p,23,accent+'bb');
+  oval(c,accent,...p,6);
+  oval(c,'#fff',...p,2.5);
+  line(c,accent,[p,[p[0]+16,p[1]-13],[p[0]+27,p[1]-13]]);
+  text(c,'# 084',p[0]+31,p[1]-10,accent,12);
+  caption(c,'Record 084',flagged?'Flag for review':'In range',accent);
+};
+
+const streams:Scene=(c,t,x,y,active)=>{
+  surface(c,'#064888','#051933','Spark + Scala','Credit reporting');
+  const emphasis=clamp(.5+(active?x*.65:.49*sin(t)));
+  const index=Math.min(2,Math.floor(3*emphasis));
+  const names=['Extract','Transform','Load'];
+  const nodes=names.map((_,i)=>[59+121*i,118+(i===1?-20:5)+y*(i===1?-16:12)+4*sin(t*1.5+i)] as Point);
+  nodes.forEach(([u,v],i)=>{
+    if(!i) return;
+    const [a,b]=nodes[i-1];
+    for(let j=-1;j<=1;j++){
+      const track:Point[]=[];
+      for(let k=0;k<=44;k++){
+        const q=k/44;
+        track.push([a+q*(u-a),b+(v-b)*q*q*(3-2*q)+j*12+5*sin(q*PI)]);
+      }
+      line(c,'#89d4ff80',track,1.5);
+      const p=track[Math.floor(((t*.52+j*.27+1)%1)*44)];
+      box(c,j===0?'#ffdf5b':'#fff',p[0]-4,p[1]-3,8,6,2);
+    }
+  });
+  nodes.forEach(([u,v],i)=>{
+    const hot=i===index;
+    if(hot) halo(c,u,v,66,'#218fffaa');
+    for(let j=2;j>=0;j--){
+      const h=v+j*(hot?10:6);
+      slab(c,u,h,53,53,j?'#619ae2':hot?'#ffdd59':'#e6f4ff',j?'#184a9d':'#4681d7',.78+x*.24);
+    }
+    if(i===0)for(let j=-1;j<=1;j++) line(c,'#244e89',[[u-11,v+4*j],[u+11,v+4*j]],2);
+    if(i===1)text(c,'{ }',u,v+5,'#163665',15,'center',700);
+    if(i===2)line(c,'#163665',[[u-8,v],[u-2,v+5],[u+8,v-5]],2.5);
+    text(c,names[i],u,187,hot?'#ffdf62':'#d7eaff',12,'center');
+  });
+  caption(c,'Pipeline stage',['Read source records','Clean and join fields','Write reporting tables'][index],'#ffe178');
+};
+
+export const scenes: Record<Exclude<Study, 'bigback' | 'orena'>, Scene> = {
+  microsoft:mail, remmie:vision, 'bmc-helix':schema, bmc:search,
+  'rbc-data-scientist':outlier, 'rbc-data-engineer':streams,
 };
