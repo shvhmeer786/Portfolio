@@ -1,1 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="18" fill="#171717"/><circle cx="23" cy="32" r="4" fill="#fafaf9"/><circle cx="41" cy="32" r="4" fill="#fafaf9"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>SA</title>
+  <rect width="64" height="64" rx="16" fill="#141411"/>
+  <g fill="#f8f6ef">
+    <path d="M29 24h-6c-.3-3.1-2.3-4.6-5.6-4.6-3.2 0-5.2 1.6-5.2 4.1 0 2.4 1.7 3.5 5 4.3l4.3 1.1c5.6 1.4 8.4 4.4 8.4 9.5 0 6.6-5 10.4-12.3 10.4C10 48.8 5.2 44.9 5 38h6.2c.3 3.6 2.7 5.4 6.5 5.4 3.7 0 5.9-1.7 5.9-4.5 0-2.2-1.5-3.6-5.4-4.5L14 33.3c-5.2-1.4-8-4.3-8-9.2C6 18 10.7 14 17.5 14 24.3 14 28.7 17.7 29 24Z"/>
+    <path fill-rule="evenodd" d="M31 48 42 15h7l11 33h-6.7l-2.2-7H39.7l-2.2 7Zm10.3-12.3h8.2L45.4 22Z"/>
+  </g>
+</svg>
