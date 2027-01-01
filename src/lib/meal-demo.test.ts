@@ -1,31 +1,36 @@
 import { existsSync } from 'node:fs';
 import test from 'node:test';
-import sharp from 'sharp';
 import assert from 'node:assert/strict';
 import { mealScore, rankMeal, tiers } from './meal-demo';
 import { studies, work } from '../content/work-studies';
-import { createOrenaMotion } from './orena-motion';
-import { scenes } from './work-art';
+import { batch, classify, messages, records, retrieve } from './work-examples';
 
 test('every portfolio item has a distinct preview and story', () => {
   assert.deepEqual(work.map(w=>w.slug).sort(),Object.keys(studies).sort());
-  const animations = { ...scenes, orena: createOrenaMotion };
   assert.ok(existsSync('public/logos/orena.svg'));
-  assert.deepEqual(Object.keys(animations).sort(),Object.keys(studies).filter(slug=>slug!=='bigback').sort());
-  assert.equal(new Set(Object.values(animations)).size, work.length-1);
   assert.ok(existsSync('public/images/demos/bigback-opening.mp4'));
 });
 
-test('each internship has an infinite loop and a matching reduced-motion still', async () => {
-  for (const slug of Object.keys(scenes)) {
-    const base = 'public/images/studies/' + slug;
-    const gif = await sharp(base + '.gif', { animated: true }).metadata();
-    const still = await sharp(base + '.jpg').metadata();
-    assert.equal(gif.loop, 0, slug);
-    assert.ok((gif.pages ?? 0) > 1, slug);
-    assert.deepEqual([gif.width, gif.pageHeight], [still.width, still.height], slug);
-  }
-  assert.ok(existsSync('public/images/studies/tablet.webp'));
+test('the inbox tags the sample text and accepts edits', () => {
+  assert.deepEqual(messages.map(m=>classify(m.text).intent), ['Payment request','Credential request','Scheduling']);
+  assert.equal(classify('A new password').match,'password');
+  assert.equal(classify('').match,'');
+});
+
+test('the archive ranks relevant passages and handles empty queries', () => {
+  assert.equal(retrieve('recover backup')[0].title,'Restoring a backup');
+  assert.equal(retrieve('Who grants account access?')[0].title,'Account access');
+  assert.equal(retrieve('How long are logs stored?')[0].title,'Log retention');
+  assert.equal(retrieve('Why is the service slow?')[0].title,'Service health');
+  assert.deepEqual(retrieve(''),[]);
+});
+
+test('both flagged records exceed the band and each batch reconciles', () => {
+  assert.deepEqual(records.flatMap((r,i)=>Math.abs(r.value-r.expected)>12?[i+1]:[]),[25,59]);
+  assert.deepEqual(batch([false,false,false]),{rows:0,rejects:0,written:0});
+  assert.deepEqual(batch([true,false,false]),{rows:18420,rejects:12,written:18408});
+  const total=batch([true,true,true]);
+  assert.equal(total.written+total.rejects,total.rows);
 });
 
 test('comparisons start with the middle meal and find all four insertion positions', () => {

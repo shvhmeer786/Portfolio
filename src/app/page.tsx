@@ -1,5 +1,6 @@
 import { WorkGallery } from '@/components/work-preview';
 import './showcase.css';
+import './internships.css';
 import type { Metadata } from 'next';
 import { SITE_URL } from '@/lib/site';
 import { ArrowUpRight } from '@phosphor-icons/react/dist/ssr';

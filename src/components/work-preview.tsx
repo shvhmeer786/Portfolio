@@ -4,16 +4,18 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { ArrowLeft, ArrowRight, ArrowUpRight, ArrowsOutSimple, Pause, Play, X } from '@phosphor-icons/react';
 import { useReducedMotion } from 'motion/react';
 import dynamic from 'next/dynamic';
-import { WorkFilm, WorkStudio } from './work-studio';
 import { studies, work, type Study } from '@/content/work-studies';
 
+const WorkStudio = dynamic(() => import('./work-studio'), {
+  loading: () => <div className="case-loading" role="status">Opening study…</div>,
+});
 const ProductDemo = dynamic(() => import('./product-demo'), {
   loading: () => <div role="status" className="demo-loading">Opening demo…</div>,
 });
 
 const Gallery = createContext<{open: (slug: Study) => void, active: boolean}>({open: () => {}, active: false});
 
-type Drawing = Exclude<Study, 'bigback' | 'orena'>;
+type Internship = Exclude<Study, 'bigback' | 'orena'>;
 
 function OrenaFilm() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -178,11 +180,14 @@ function BigBackFilm() {
 }
 
 export function Preview({ slug, label }: { slug: string; label: string }) {
-  const { active, open } = useContext(Gallery);
+  const { open } = useContext(Gallery);
   if (!Object.hasOwn(studies, slug)) return null;
   if (slug === 'bigback') return <BigBackFilm/>;
   if (slug === 'orena') return <OrenaFilm/>;
-  return <WorkFilm slug={slug as Drawing} label={label} active={active} onOpen={() => open(slug as Drawing)}/>;
+  return <button type="button" className="study-link" aria-haspopup="dialog"
+    aria-label={'View work at '+label} onClick={() => open(slug as Internship)}>
+    Explore work <ArrowsOutSimple size={14}/>
+  </button>;
 }
 
 export function WorkGallery({ children }: { children: ReactNode }) {
@@ -203,7 +208,7 @@ export function WorkGallery({ children }: { children: ReactNode }) {
   }, [index]);
   return <Gallery.Provider value={{open: id => select(work.findIndex(item => item.slug === id)), active: index !== null}}>
     {children}
-    <dialog ref={dialog} className="study-modal" aria-labelledby="study-title" data-lenis-prevent
+    <dialog ref={dialog} className="study-modal" data-case={!!slug && !product} aria-labelledby="study-title" data-lenis-prevent
       onClose={() => select(null)}
       onClick={e => { if (e.target === dialog.current) dialog.current.close(); }}
       onKeyDown={e => {
@@ -218,19 +223,20 @@ export function WorkGallery({ children }: { children: ReactNode }) {
           <div aria-live="polite"><img src={entry.logo} alt="" width="25" height="25" />{entry.organization}</div>
           <button onClick={() => dialog.current?.close()} aria-label="Close preview"><X size={20}/></button>
         </header>
+        {!product ? <WorkStudio key={slug} slug={slug} entry={entry}/> :
         <div className="study-body" key={slug}>
-          <div className="study-stage" data-app={product?slug:undefined}>
-            {product ? <ProductDemo product={slug}/> : <WorkStudio slug={slug}/>}
+          <div className="study-stage" data-app={slug}>
+            <ProductDemo product={slug}/>
           </div>
           <div className="study-notes">
             <p>{entry.title || 'Interactive demo'}</p>
             <h2 id="study-title">{studies[slug].title}</h2>
             <p>{studies[slug].story}</p>
-            {product && <p className="demo-note">{slug==='orena'?'Try changing Rowan’s colour in Agent or editing the date in Details.':'Pick a rating on the phone to try your own comparisons.'}</p>}
-            {product && <p className="demo-disclaimer">{slug==='orena'?'Sample event · No invites sent':'Sample meals · Nothing is posted'}</p>}
+            <p className="demo-note">{slug==='orena'?'Try changing Rowan’s colour in Agent or editing the date in Details.':'Pick a rating on the phone to try your own comparisons.'}</p>
+            <p className="demo-disclaimer">{slug==='orena'?'Sample event · No invites sent':'Sample meals · Nothing is posted'}</p>
             <a href={entry.href} target="_blank" rel="noopener noreferrer" className="text-link">Visit {entry.organization}<ArrowUpRight size={16}/></a>
           </div>
-        </div>
+        </div>}
         <nav className="study-tools" aria-label="Work previews">
           <button onClick={() => step(-1)} aria-label="Previous preview"><ArrowLeft size={18}/></button>
           <span>{String(index!+1).padStart(2,'0')} / {String(work.length).padStart(2,'0')}</span>
