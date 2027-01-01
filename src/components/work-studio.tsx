@@ -1,45 +1,17 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { ArrowUpRight, ArrowRight, MagnifyingGlass, Check, Pause, Play, EnvelopeSimple, PencilSimple } from '@phosphor-icons/react';
+import { ArrowUpRight, ArrowRight, MagnifyingGlass, Pause, Play, DownloadSimple } from '@phosphor-icons/react';
 import { motion, useReducedMotion, useMotionValue, useTransform } from 'motion/react';
+import { Inbox } from './mail-study';
 import { studies, type Study } from '@/content/work-studies';
 import type { ExperienceEntry } from '@/content/portfolio';
-import { messages, classify, fields, retrieve, records, batch, sources } from '@/lib/work-examples';
+import { messages, cycleMs, fields, retrieve, records, batch, sources } from '@/lib/work-examples';
 
 type Role = Exclude<Study,'orena'|'bigback'>;
 type SceneProps = { step:number; running:boolean; pick:(index:number)=>void };
 const fmt = (n:number) => n.toLocaleString('en-US');
 const pad = (n:number) => String(n).padStart(2,'0');
-
-function Inbox({step,pick,running}:SceneProps) {
-  const [drafts,setDrafts]=useState(messages.map(m=>m.text));
-  const [edit,setEdit]=useState(false);
-  const text=drafts[step], mail=messages[step];
-  const {intent,match,start}=classify(text);
-  const reduced=useReducedMotion();
-  useEffect(()=>{if(running)setEdit(false)},[running]);
-  return <div className="inbox">
-    <div className="mail-brand"><EnvelopeSimple weight="duotone" size={26}/>Inbox <span>Intent analysis</span></div>
-    <div className="mail-list">
-      {messages.map((m,i)=><button key={m.name} aria-pressed={step===i} onClick={()=>{setEdit(false);pick(i)}}>
-        <time>{m.time}</time><b>{m.name}</b><span>{m.subject}</span><small>{drafts[i]}</small>
-      </button>)}
-    </div>
-    <div className="reading">
-      <motion.div key={step} initial={reduced?false:{opacity:0,y:9}} animate={{opacity:1,y:0}} transition={{duration:.35}}>
-        <h3>{mail.subject}</h3>
-        <div className="sender"><i>{mail.name.split(' ').map(s=>s[0]).join('')}</i>
-          <div>{mail.name}<small>To me</small></div>
-          <button onClick={()=>{pick(step);setEdit(!edit)}}>{edit?<Check/>:<PencilSimple/>}{edit?'Done':'Edit text'}</button>
-        </div>
-        {edit?<textarea aria-label="Sample message" autoFocus maxLength={160} value={text} onChange={e=>setDrafts(drafts.map((d,i)=>i===step?e.target.value:d))}/>:
-        <p>{text.slice(0,start)}<mark>{match}</mark>{text.slice(start+match.length)}</p>}
-      </motion.div>
-      <div className="verdict"><span>Predicted intent</span><b key={intent}>{intent}</b></div>
-    </div>
-  </div>;
-}
 
 // A synthetic feature map. The same samples are rounded to signed 8-bit values
 // in INT8 mode. Dragging changes the camera, not the underlying weights.
@@ -63,8 +35,9 @@ function Surface({quantized,running}:{quantized:boolean;running:boolean}) {
       const blend=reduced?1:1-Math.exp(-12*dt);
       view.angle+=(target-view.angle)*blend;
       view.tilt+=(tilt-view.tilt)*blend;
-      const time=view.time;
-      const a=view.angle+.2*Math.sin(time*.72),c=Math.cos(a),s=Math.sin(a);
+      // One complete wave per baseline/INT8 comparison, including the exported loop.
+      const time=view.time*Math.PI*1000/cycleMs.remmie;
+      const a=view.angle+.2*Math.sin(time),c=Math.cos(a),s=Math.sin(a);
       ctx.clearRect(0,0,960,760);
       const n=86;
       for(let j=0;j<n;j++){
@@ -74,7 +47,7 @@ function Surface({quantized,running}:{quantized:boolean;running:boolean}) {
         for(let i=0;i<n;i++){
           const x=i/n*2-1;
           const u=c*x-s*z,v=s*x+c*z;
-          const w=Math.sin(4*x+time*.95)*Math.cos(3*z+time*.42)*Math.exp(-.8*(x*x+z*z));
+          const w=Math.sin(4*x+time)*Math.cos(3*z+.48*Math.sin(time))*Math.exp(-.8*(x*x+z*z));
           const h=quantized?Math.round(w*127)/127:w;
           const scale=1/(1-.14*v);
           const px=480+u*328*scale,py=373+(v*328*view.tilt-h*212)*scale;
@@ -240,7 +213,7 @@ function Ledger({step,pick}:SceneProps){
 }
 
 const cases={
-  microsoft: [Inbox, messages.length, 'Select an email or edit its text to test a simple rule-based tagger.'],
+  microsoft: [Inbox, messages.length, 'Simulated agent · Edit the email to see how phrase weights change its tag.'],
   remmie: [Vision, 2, 'Switch precision to compare latency. Drag to rotate the sample feature map.'],
   'bmc-helix': [Schema, fields.length, 'Choose which source fields become part of the Python model.'],
   bmc: [Search, questions.length, 'Search the sample articles by keyword or swipe the result to try another query.'],
@@ -256,7 +229,13 @@ export default function WorkStudio({slug,entry}:{slug:Role;entry:ExperienceEntry
   const [visible,setVisible]=useState(true);
   const art=useRef<HTMLDivElement>(null);
   const running=(play??!reduced)&&visible;
-  function pick(next:number){setStep(next);setPlay(false)}
+  const elapsed=useRef<number|null>(0);
+  function pick(next:number){
+    // Manual inspection (including edits to the current step) restarts its timeline.
+    elapsed.current=null;
+    setStep(next);
+    setPlay(false);
+  }
   useEffect(()=>{
     let inView=true;
     const sync=()=>setVisible(inView&&!document.hidden);
@@ -265,11 +244,22 @@ export default function WorkStudio({slug,entry}:{slug:Role;entry:ExperienceEntry
     observer.observe(art.current!);
     return ()=>{observer.disconnect();document.removeEventListener('visibilitychange',sync)};
   },[]);
+  // Preserve the time left in the current scene across pauses and hidden tabs.
   useEffect(()=>{
     if(!running)return;
-    const id=setInterval(()=>{if(!document.hidden)setStep(i=>(i+1)%count)},slug==='rbc-data-engineer'?2500:4700);
-    return ()=>clearInterval(id);
-  },[count,running,slug]);
+    elapsed.current??=0;
+    const started=performance.now();
+    let done=false;
+    const id=setTimeout(()=>{
+      done=true;
+      elapsed.current=0;
+      setStep(i=>(i+1)%count);
+    },cycleMs[slug]-elapsed.current);
+    return ()=>{
+      clearTimeout(id);
+      if(!done&&elapsed.current!==null)elapsed.current+=performance.now()-started;
+    };
+  },[count,running,slug,step]);
   return <article className="case-file" data-role={slug}>
     <header>
       <h2 id="study-title">{studies[slug].title}</h2>
@@ -284,6 +274,7 @@ export default function WorkStudio({slug,entry}:{slug:Role;entry:ExperienceEntry
         {running?<Pause size={14} weight="fill"/>:<Play size={14} weight="fill"/>}
       </button>
       <span>{hint}</span><small>Interactive example · Sample data</small>
+      <a className="case-gif" download href={'/images/studies/'+slug+'.gif'} aria-label={'Download '+entry.organization+' '+entry.title+' GIF'}><DownloadSimple size={16}/> GIF</a>
     </div>
     <div className="case-story"><p>{studies[slug].story}</p>
       <a className="text-link" href={entry.href} target="_blank" rel="noopener noreferrer">Visit {entry.organization}<ArrowUpRight size={16}/></a>

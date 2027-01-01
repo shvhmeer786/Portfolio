@@ -33,38 +33,8 @@
 .case-story a {flex:none;font-size:15px}
 .case-loading {min-height:50vh;display:grid;place-items:center}
 @media(prefers-reduced-motion:no-preference){
- .case-file,.case-media .verdict b,.ledger-title h3,.ledger footer,.vision h3 {animation:case-in .55s var(--ease) both}
+ .case-file,.ledger-title h3,.ledger footer,.vision h3 {animation:case-in .55s var(--ease) both}
  @keyframes case-in {from {opacity:0;transform:translateY(6px)}}
-}
-
-/* Mail reading pane */
-.inbox {display:grid;grid-template-columns:31% 1fr;grid-template-rows:auto 1fr;background:#f4f7fb;font-family:"Segoe UI",Arial,sans-serif;border:1px solid #dee5ef;color:#242424}
-.mail-brand {grid-column:1/-1;display:flex;align-items:center;gap:13px;padding:13px 2.5cqw;background:linear-gradient(108deg,#0d479d,#106dcc 65%,#247eda);color:white;font-weight:600}
-.mail-brand span {font-size:.8em;font-weight:400;border-left:1px solid #ffffff80;padding-left:15px}
-.mail-list {background:white;border-right:1px solid #dfe5ee;padding:9px 0}
-.mail-list button {text-align:left;padding:1.8cqw;font-size:.91em;display:block;width:100%;border-block-end:1px solid #eee;position:relative}
-.mail-list button:hover {background:#f1f5fb}
-.mail-list button[aria-pressed=true] {background:#e0efff;box-shadow:inset 4px 0 #0e64bf}
-.mail-list time {float:right;color:#64666b;font-size:.82em}
-.mail-list b,.mail-list span,.mail-list small {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mail-list span {color:#124f92;margin:4px 0}
-.mail-list small {color:#64666b;letter-spacing:0;font-size:.88em}
-.reading {margin:1.6cqw;padding:3cqw;box-shadow:0 2px 7px #15324c13;background:white;border-radius:8px;display:flex;flex-direction:column;justify-content:space-between;min-width:0}
-.reading h3 {font-size:1.6em;font-weight:600;letter-spacing:-.035em}
-.sender,.sender button,.verdict {display:flex;align-items:center;gap:12px}
-.sender {margin:1.5em 0}
-.sender i {border-radius:50%;font-size:.85em;font-style:normal;display:grid;place-items:center;background:#d5e6fa;width:2.8em;height:2.8em;color:#163e74}
-.sender small {display:block;color:#666;letter-spacing:0}
-.sender button {margin-left:auto;gap:6px;font-size:.85em;color:#12569d;padding:6px}
-.sender button:hover {text-decoration:underline}
-.reading p,.reading textarea {line-height:1.6;max-width:46ch;overflow-wrap:anywhere}
-.reading textarea {font:inherit;resize:vertical;padding:8px;width:100%;min-height:5rem;border:1px solid #6980a6}
-.reading mark {background:linear-gradient(#ffea9c,#ffea9c) left / 100% 100% no-repeat;color:inherit}
-.verdict {border-top:1px solid #e1e6eb;margin-top:1.8em;padding-top:1.2em;justify-content:space-between;font-size:.92em;color:#595e62}
-.verdict b {color:#12569d}
-@media(prefers-reduced-motion:no-preference){
- .reading mark {animation:mark-word .82s .2s var(--ease) backwards}
- @keyframes mark-word {from {background-size:0 100%}}
 }
 
 /* Quantized feature map */
@@ -181,17 +151,7 @@
  .case-caption small {text-align:left;grid-column:2;margin:0;max-width:none}
  .case-caption button {grid-row:span 2}
  .case-media {font-size:14px}
- .inbox,.schema,.retrieval,.ledger-grid {grid-template-columns:1fr}
- .mail-brand {padding:10px 14px}
- .mail-list {display:flex;padding:0;border:0}
- .mail-list button {padding:12px 7px;flex:1;min-width:0;text-align:center}
- .mail-list button[aria-pressed=true] {box-shadow:inset 0 -3px #0e64bf}
- .mail-list b {white-space:normal}
- .mail-list :is(small,span,time) {display:none}
- .reading {padding:18px 14px;min-height:252px}
- .reading h3 {font-size:1.35em}
- .sender {margin:1.3em 0}
- .sender button {padding:0}
+ .schema,.retrieval,.ledger-grid {grid-template-columns:1fr}
  .vision {display:flex;flex-direction:column-reverse;padding:0 5cqw 6cqw}
  .vision canvas {position:static;width:100%;height:57cqw}
  .vision>div {margin:0;width:100%}
@@ -205,7 +165,7 @@
  .schema label,.ledger label,.ledger-grid button {padding:9px 0}
  .retrieval {padding:22px 7cqw 36px;gap:30px}
  .query label {padding:.8em}
- .query input,.reading textarea {font-size:16px}
+ .query input {font-size:16px}
  .archive>div {min-height:210px}
  .risk-heading {align-items:flex-start;flex-direction:column}
  .risk-heading>div+div {grid-template-columns:repeat(4,auto);gap:8px}
@@ -226,4 +186,104 @@
    display:block;animation:write-field .8s steps(20) both;
  }
  @keyframes write-field {from {clip-path:inset(0 100% 0 0)} to {clip-path:inset(0 0 0 0)}}
+}
+
+/* Intent tagging study */
+.case-gif {display:inline-flex;align-items:center;gap:5px;font-size:13px;padding:6px}
+.case-gif:hover {text-decoration:underline}
+.mail-study {
+  color:#f6f9ff;isolation:isolate;overflow:hidden;
+  background:radial-gradient(ellipse at 37% 50%,#203d64,transparent 62%),linear-gradient(115deg,#10243e,#091221 85%);
+  padding:1.5cqw 4cqw 2.7cqw;display:flex;flex-direction:column;justify-content:space-between;
+}
+.mail-study header,.mail-study header span,.mail-study nav,.letter-head,.letter button,
+.agent-output,.agent-output strong,.mail-analysis h4 {display:flex;align-items:center}
+.mail-study header {justify-content:space-between;font-weight:500;font-size:.92em}
+.mail-study header span {gap:10px}
+.mail-study nav {gap:6px;font-variant-numeric:tabular-nums;font-size:.92em;color:#c1d2ec}
+.mail-study nav button {height:40px;width:36px;display:grid;place-items:center;border-radius:6px}
+.mail-study nav button:hover {background:#ffffff15}
+.mail-flow {display:grid;grid-template-columns:46% 16% 38%;align-items:center;margin:2.6cqw 0 3.4cqw}
+.letter {padding:2.45cqw;border-radius:12px;background:#fcfdff;color:#16263a;box-shadow:0 16px 45px #01091642,0 3px 8px #06183224;z-index:1}
+.letter-head {gap:12px;font-size:.92em;font-weight:500}
+.letter-head i {display:grid;place-items:center;flex:none;width:2.7em;aspect-ratio:1;border-radius:50%;font-size:.93em;background:#dcebff;color:#164d95;font-style:normal}
+.letter-head small {display:block;font-size:.82em;color:#657285;font-weight:400;letter-spacing:0}
+.letter button {margin-left:auto;gap:5px;font-size:.89em;padding:6px 0;color:#155aa6;font-weight:400}
+.letter button:hover {text-decoration:underline}
+.letter h3 {font-size:1.34em;letter-spacing:-.035em;margin:1.2em 0 .48em;font-weight:550}
+.letter p,.letter textarea {color:#344256;line-height:1.62;font-size:1em;overflow-wrap:anywhere;min-height:4.86em}
+.letter textarea {font-family:inherit;display:block;font-size:max(16px,1em);width:100%;resize:vertical;padding:4px;border:1px solid #afc3d9}
+.letter mark {color:inherit;background:linear-gradient(#ffe39c,#ffe39c) left center / 100% 100% no-repeat;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.mail-signals {display:block;width:100%;height:12cqw;fill:none;transform:translateY(-3cqw)}
+.mail-pulse {stroke:#96dbff;stroke-width:2.5;stroke-dasharray:.14 .86;stroke-linecap:round}
+.mail-analysis {padding-left:2cqw}
+.mail-analysis h4 {gap:7px;font-weight:500;letter-spacing:-.018em;margin:0 0 .75em;font-size:1.08em}
+.signal-score {display:grid;grid-template-columns:1.35fr 1fr 2ch;gap:12px;align-items:center;color:#c0d1e6;font-size:.82em;line-height:2.2}
+.signal-score div {height:5px;background:#ffffff1e;border-radius:4px;overflow:hidden}
+.signal-score i {display:block;background:linear-gradient(90deg,#5099ff,#8ad8ff);height:100%;transform:scaleX(var(--strength));transform-origin:left;border-radius:4px}
+.signal-score b {color:#ecf6ff;font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+.mail-decision {position:relative;border-top:1px solid #ffffff26;padding-top:1.1em;margin-top:1.1em}
+.agent-output {justify-content:space-between;gap:6px;min-height:2em;font-size:.85em}
+.agent-output strong {gap:6px;color:#9ae2c8;font-weight:500}
+.mail-decision[data-flag=true] strong {color:#ffce83}
+.mail-progress {list-style:none;display:flex;gap:8px;margin:0;padding:0;color:#b3c7dd;font-size:.78em}
+.mail-progress li {flex:1;position:relative;padding-top:11px;border-top:2px solid #ffffff29}
+.mail-progress li:before {content:"";position:absolute;inset:-2px 0 auto;height:2px;background:#88caff;transform-origin:left}
+@media(prefers-reduced-motion:no-preference) {
+ .mail-study[data-still=false] .letter {animation:arrive 7.2s both}
+ .mail-study[data-still=false] mark {animation:identify .55s var(--ease) both}
+ .mail-study[data-still=false] .mail-pulse {animation:transfer 1.08s ease-in-out 3 both}
+ .mail-study[data-still=false] .signal-score i {animation:score 1.9s 2.15s cubic-bezier(.22,.55,.25,1) both}
+ .mail-study[data-still=false] .signal-score b {animation:resolve .4s 3.6s both}
+ .mail-study[data-still=false] .agent-output span {animation:resolve .5s 4.08s both}
+ .mail-study[data-still=false] .agent-output strong {animation:resolve .55s 4.95s both}
+ .mail-study[data-still=false] .mail-progress li:before {animation:progress linear both;animation-delay:inherit;animation-duration:inherit}
+ .case-media[data-running=false] .mail-study :is(.letter,mark,.mail-pulse,.signal-score i,.signal-score b,.agent-output span,.agent-output strong),
+ .case-media[data-running=false] .mail-study .mail-progress li:before {animation-play-state:paused}
+ @keyframes arrive {
+   0% {opacity:0;transform:translate3d(-16%,8%,0) scale(.945);animation-timing-function:cubic-bezier(.17,.76,.2,1)}
+   12%,93% {opacity:1;transform:none}
+   100% {opacity:0;transform:translateY(-9%) scale(.975)}
+ }
+ @keyframes identify {from {background-size:0 100%}}
+ @keyframes transfer {0%{stroke-dashoffset:.14;opacity:0} 25%,73%{opacity:1} 100%{stroke-dashoffset:-.86;opacity:0}}
+ @keyframes score {0%{transform:scaleX(0)} 35%{transform:scaleX(.2)} 65%{transform:scaleX(calc(.08 + var(--strength) * .55))}}
+ @keyframes resolve {from {opacity:0;transform:translateY(6px);filter:blur(3px)}}
+ @keyframes progress {from {transform:scaleX(0)}}
+}
+@container (max-width:760px) {
+ .mail-study {padding:10px 3cqw 20px}
+ .mail-flow {grid-template-columns:47% 10% 43%}
+ .signal-score {grid-template-columns:1.65fr 1fr 2ch;gap:6px}
+ .letter {padding:18px}
+ .letter-head {gap:6px}
+ .agent-output {font-size:.8em}
+}
+@container (max-width:595px) {
+ .case-gif {grid-column:3;grid-row:1/3}
+ .mail-study {padding-inline:4cqw}
+ .mail-study header span {gap:6px}
+ .mail-study nav {gap:0}
+ .mail-flow {display:flex;flex-direction:column;margin:9px 0 18px}
+ .letter {width:100%;padding:16px}
+ .letter h3 {margin:.85em 0 .45em}
+ .mail-signals {height:78px;width:42px;transform:rotate(90deg);margin:-18px auto}
+ .mail-analysis {padding:0;width:100%}
+ .mail-analysis h4 {font-size:1.1em;margin-bottom:.38em}
+ .signal-score {grid-template-columns:135px 1fr 2ch;font-size:.9em;line-height:1.95}
+ .mail-decision {padding-top:12px;margin-top:12px}
+ .agent-output {font-size:.94em}
+ .mail-progress {font-size:clamp(10px,3cqw,12px);gap:5px}
+ .mail-progress li {padding-top:7px;white-space:nowrap}
+}
+.mail-analysis h4 small {margin-left:auto;font-size:.7em;color:#a9bed8;font-weight:400}
+.agent-pending {display:none}
+@media(prefers-reduced-motion:no-preference){
+ .mail-study[data-still=false] .agent-pending {display:flex;align-items:center;position:absolute;bottom:.28em;gap:4px;font-size:.82em;color:#b1cde9;animation:mail-wait 4.1s both}
+ .agent-pending i {width:4px;height:4px;background:#8ac9ff;border-radius:50%;animation:mail-think .92s ease-in-out infinite alternate}
+ .agent-pending i:nth-child(2){animation-delay:.2s}
+ .agent-pending i:nth-child(3){animation-delay:.4s;margin-right:5px}
+ .case-media[data-running=false] .mail-study[data-still=false] .agent-pending,.case-media[data-running=false] .agent-pending i {animation-play-state:paused}
+ @keyframes mail-wait {0%,100%{opacity:0} 20%,93%{opacity:1}}
+ @keyframes mail-think {to {transform:translateY(-4px);opacity:.35}}
 }

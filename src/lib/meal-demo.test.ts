@@ -1,9 +1,10 @@
 import { existsSync } from 'node:fs';
 import test from 'node:test';
+import sharp from 'sharp';
 import assert from 'node:assert/strict';
 import { mealScore, rankMeal, tiers } from './meal-demo';
 import { studies, work } from '../content/work-studies';
-import { batch, classify, messages, records, retrieve } from './work-examples';
+import { batch, classify, cycleMs, messages, records, retrieve } from './work-examples';
 
 test('every portfolio item has a distinct preview and story', () => {
   assert.deepEqual(work.map(w=>w.slug).sort(),Object.keys(studies).sort());
@@ -11,10 +12,27 @@ test('every portfolio item has a distinct preview and story', () => {
   assert.ok(existsSync('public/images/demos/bigback-opening.mp4'));
 });
 
+test('each internship has a repeating GIF covering the entire sequence', async () => {
+  const counts = { microsoft:messages.length, remmie:2, 'bmc-helix':5, bmc:4, 'rbc-data-scientist':5, 'rbc-data-engineer':3 };
+  for (const slug of Object.keys(cycleMs) as (keyof typeof cycleMs)[]) {
+    const { pages, loop, delay } = await sharp('public/images/studies/'+slug+'.gif', { animated:true }).metadata();
+    assert.equal(loop, 0, slug);
+    assert.ok(pages && pages > 1 && delay, slug);
+    const ms = delay.reduce((a,b)=>a+b,0);
+    assert.ok(Math.abs(ms-cycleMs[slug]*counts[slug]) <= 80, slug);
+  }
+});
+
 test('the inbox tags the sample text and accepts edits', () => {
   assert.deepEqual(messages.map(m=>classify(m.text).intent), ['Payment request','Credential request','Scheduling']);
   assert.equal(classify('A new password').match,'password');
   assert.equal(classify('').match,'');
+  assert.deepEqual(messages.map(m=>classify(m.text).flagged), [true,true,false]);
+  const edited = classify('Thursday meeting before noon');
+  assert.deepEqual(edited.cues.map(c=>c.start), [0,9,17]);
+  assert.deepEqual(edited.scores.map(s=>s.value), [1,0,4]);
+  assert.equal(edited.flagged,false);
+  assert.equal(classify('Before noon').intent,'Unclassified');
 });
 
 test('the archive ranks relevant passages and handles empty queries', () => {

@@ -5,18 +5,35 @@ export const messages = [
   { name:'Taylor Reed', subject:'Design review', time:'08:56', text:'Can we move our design review to Thursday afternoon?' },
 ];
 
+// A miniature linear text classifier for the public demo. The weights are
+// illustrative, not fitted on company data. Scores are evidence, not probabilities.
+const intents = [
+  ['Payment request', /\b(payment|new account|bank details|wire transfer|invoice|before noon)\b/gi],
+  ['Credential request', /\b(share your|verification code|password|login code|access token|setting up your account)\b/gi],
+  ['Scheduling', /\b(design review|meeting|schedule|calendar|thursday|afternoon)\b/gi],
+] as const;
+
 export function classify(text:string) {
-  const rules = [
-    ['Credential request', /verification code|password|login code|access token/i],
-    ['Payment request', /payment|new account|bank details|wire transfer|invoice/i],
-    ['Scheduling', /design review|meeting|schedule|calendar/i],
-  ] as const;
-  for (const [intent, pattern] of rules) {
-    const match = pattern.exec(text);
-    if (match) return {intent, match:match[0], start:match.index};
-  }
-  return {intent:'No matching rule', match:'', start:0};
+  const cues = intents.flatMap(([,pattern],category) =>
+    Array.from(text.matchAll(pattern), m => ({
+      start:m.index, match:m[0], category,
+      weight:/^(before noon|share your|setting up your account|thursday|afternoon)$/i.test(m[0]) ? 1 : 3,
+    }))
+  ).sort((a,b)=>a.start-b.start);
+  const scores = intents.map(([name],i)=>({
+    name, value:cues.reduce((sum,cue)=>sum+(cue.category===i?cue.weight:0),0)
+  }));
+  const best = scores.reduce((a,b)=>a.value>=b.value?a:b);
+  const enoughEvidence = best.value>=3;
+  const intent = enoughEvidence?best.name:'Unclassified';
+  const flagged = scores[0].value>=3||scores[1].value>=3;
+  return {intent, cues, scores, flagged, match:cues[0]?.match??''};
 }
+
+export const cycleMs = {
+  microsoft:7200, remmie:2800, 'bmc-helix':1700, bmc:3000,
+  'rbc-data-scientist':2350, 'rbc-data-engineer':2300,
+};
 
 export const fields = [
   ['Incident ID','incident_id','int','4286'],
